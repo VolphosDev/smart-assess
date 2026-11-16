@@ -229,8 +229,12 @@ export default function CharlaAria() {
         setElegida(valor);
         setAnimo("pensando");
         setFase("evaluando");
+        // Leer lo escrito toma unos segundos: Aria avisa para que no parezca que se quedó colgada.
+        const escrita = pregunta.tipo_pregunta === "ABIERTA" || pregunta.tipo_pregunta === "DETECCION_ERRORES";
+        if (escrita) setLinea("Déjame leer lo que escribiste.");
         try {
             const r = await rondasApi.responder(charla.ronda_id, indice, valor);
+            if (escrita && !r?.continua) setLinea(null);
             if (r?.evaluacion?.fallo) {
                 toast.error("No pude revisar tu respuesta. Inténtalo otra vez.");
                 setAnimo("esperando");
@@ -260,6 +264,7 @@ export default function CharlaAria() {
             setFase("resultado");
             decir(r.evaluacion?.explicacion ?? "");
         } catch (e) {
+            if (escrita) setLinea(null);
             toast.error(mensajeDe(e, "No pude revisar tu respuesta."));
             setAnimo("esperando");
             setFase("respondiendo");

@@ -4,6 +4,7 @@ import { Home, History, Sparkles, LogOut, Loader2, ShieldAlert, Check, Brain, He
 import { cn } from "@/lib/utils";
 import { UserAvatar } from "@/lib/icon-mapper";
 import { authApi } from "@/services/auth";
+import { SelectorAhorro } from "@/components/SelectorAhorro";
 import { SelectorTema } from "./SelectorTema";
 import AriaGuideWidget from "./AriaGuideWidget";
 import { abrirBienvenidaAria } from "@/lib/ariaEventos";
@@ -232,6 +233,7 @@ export default function AppLayout() {
               <HelpCircle className="w-4.5 h-4.5" />
             </button>
             <SelectorTema />
+            <SelectorAhorro />
             <button
               type="button"
               onClick={() => {

@@ -1,3 +1,4 @@
+import { modoAhorroActivo } from "@/lib/modoAhorro";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { AriaSvg } from "@/components/Aria";
@@ -58,7 +59,8 @@ export function AriaComodin({ comodin, onTerminar, ancla }: {
         const destino = () => ancla?.current?.getBoundingClientRect();
         const efectos: ReturnType<typeof setTimeout>[] = [];
         // Three.js se pide al usar el comodín; cuando llega el momento del efecto ya está cargado.
-        const tres = import("@/lib/efectos3d");
+        // En modo ahorro no se carga Three.js (el archivo más pesado de la app): queda el efecto 2D.
+        const tres = modoAhorroActivo() ? Promise.reject(new Error("modo ahorro")) : import("@/lib/efectos3d");
         const en3d = (f: (m: typeof import("@/lib/efectos3d")) => void) => tres.then(f).catch(() => { /* sin WebGL: queda el 2D */ });
         if (comodin === "CONGELAR") {
             efectos.push(setTimeout(() => { const d = destino(); const o = origen(); if (d) soplidoHelado(o.x, o.y, d); }, ENTRADA_MS + 270));

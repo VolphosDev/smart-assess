@@ -1,5 +1,6 @@
 import { forwardRef, useEffect, useMemo, useRef, useState } from "react";
 import type { GrupoCursoConocimiento, TemaConocimiento } from "./ConceptHeatMap";
+import { TEXTO_LOGRO, evidenciaDe } from "./ConceptHeatMap";
 
 /**
  * Mapa de calor de temas: un campo de densidad continuo, no un conjunto de burbujas.
@@ -516,7 +517,7 @@ export default function MapaCalorTemas({ cursos, soloSemanaId, compacto = false 
 }
 
 const ETIQUETA_NIVEL: Record<string, { texto: string; clase: string }> = {
-    DOMINADO: { texto: "Lo dominas", clase: "border-l-blue-500" },
+    DOMINADO: { texto: "Logro esperado", clase: "border-l-blue-500" },
     EN_PROGRESO: { texto: "Vas avanzando", clase: "border-l-amber-500" },
     DEBIL: { texto: "Conviene repasar", clase: "border-l-rose-500" },
     DATOS_INSUFICIENTES: { texto: "Aún faltan datos", clase: "border-l-slate-400" },
@@ -525,7 +526,8 @@ const ETIQUETA_NIVEL: Record<string, { texto: string; clase: string }> = {
 const DetalleTema = forwardRef<HTMLDivElement, { punto: Punto; onCerrar: () => void }>(
     function DetalleTema({ punto, onCerrar }, ref) {
         const { tema, etiquetaSemana } = punto;
-        const nivel = ETIQUETA_NIVEL[tema.nivel] ?? ETIQUETA_NIVEL.DATOS_INSUFICIENTES;
+        const base = ETIQUETA_NIVEL[tema.nivel] ?? ETIQUETA_NIVEL.DATOS_INSUFICIENTES;
+        const nivel = { ...base, texto: (tema.logro && TEXTO_LOGRO[tema.logro]) || base.texto };
         const minimas = tema.observacionesMinimas ?? 3;
         const faltan = Math.max(0, minimas - (tema.observaciones ?? 0));
 
@@ -553,18 +555,19 @@ const DetalleTema = forwardRef<HTMLDivElement, { punto: Punto; onCerrar: () => v
                         <div className="font-bold mt-0.5">{tema.observaciones} de {minimas}</div>
                     </div>
                     <div className="bg-card rounded-lg p-2.5">
-                        <div className="text-[10px] text-muted-foreground font-semibold uppercase tracking-wider">Bloom</div>
-                        <div className="font-bold mt-0.5 leading-tight">{tema.nivelBloom ?? "—"}</div>
+                        <div className="text-[10px] text-muted-foreground font-semibold uppercase tracking-wider">Nivel más alto</div>
+                        <div className="font-bold mt-0.5 leading-tight">{(tema as { dominio?: string | null }).dominio ?? tema.nivelBloom ?? "—"}</div>
                     </div>
                 </div>
 
                 {!tema.confiable && (
                     <p className="text-sm mt-3">
                         Responde <strong>{faltan} {faltan === 1 ? "pregunta más" : "preguntas más"}</strong> de
-                        este tema y podremos decirte si lo dominas. Con menos de {minimas} respuestas, un
+                        este tema y podremos estimar tu nivel de logro. Con menos de {minimas} respuestas, un
                         acierto o un fallo sueltos podrían ser suerte.
                     </p>
                 )}
+                {tema.confiable && <p className="text-xs text-muted-foreground mt-3">{evidenciaDe(tema)}.</p>}
             </div>
         );
     }

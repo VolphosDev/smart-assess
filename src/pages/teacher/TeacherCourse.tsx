@@ -16,6 +16,7 @@ import {
     GripVertical,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { RepartirLibro } from "@/components/RepartirLibro";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { CURSO_DOCENTE_DEMO, SEMANAS_DOCENTE_DEMO, esCursoDocenteDemo } from "@/lib/guiaDocenteDemo";
 import { coursesApi, semanasApi } from "@/services";
@@ -471,6 +472,8 @@ export default function TeacherCourse() {
                         </span>
                     </div>
 
+                    <div className="flex flex-wrap gap-2 shrink-0 self-start sm:self-auto">
+                    {!esDemo && <RepartirLibro courseId={courseId} semanas={orderedWeeks} />}
                     <Button
                         data-guide="docente-agregar-semana"
                         onClick={() => {
@@ -481,6 +484,7 @@ export default function TeacherCourse() {
                     >
                         <Plus className="w-4 h-4" /> Agregar semana
                     </Button>
+                    </div>
                 </div>
 
                 {isLoading && <p className="text-muted-foreground text-sm">Cargando semanas...</p>}

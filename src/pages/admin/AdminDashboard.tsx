@@ -32,6 +32,11 @@ export default function AdminDashboard() {
     const [name, setName] = useState("");
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
+    const [gradoNuevo, setGradoNuevo] = useState("");
+    const [seccionNueva, setSeccionNueva] = useState("");
+    const [gradoAsignar, setGradoAsignar] = useState("");
+    const [seccionAsignar, setSeccionAsignar] = useState("");
+    const [alumnosElegidos, setAlumnosElegidos] = useState<number[]>([]);
 
     // Estados de registro masivo
     const [activeTab, setActiveTab] = useState<"individual" | "masivo">("individual");
@@ -130,6 +135,20 @@ export default function AdminDashboard() {
     // Filtramos por los roles que devuelve Java (STUDENT y TEACHER)
     const students = users.filter((u: any) => u.rol === "STUDENT");
     const teachers = users.filter((u: any) => u.rol === "TEACHER");
+    const alumnosSinGrado = students.filter((u: any) => !u.gradoId);
+
+    const { data: catalogo } = useQuery({ queryKey: ["catalogo-academico"], queryFn: usersApi.catalogoAcademico, staleTime: Infinity, enabled: puedeCuentas });
+
+    const asignarGradoMutation = useMutation({
+        mutationFn: () => usersApi.asignarGradoSeccion(alumnosElegidos, Number(gradoAsignar), seccionAsignar ? Number(seccionAsignar) : null),
+        onSuccess: () => {
+            toast.success(`Grado asignado a ${alumnosElegidos.length} ${alumnosElegidos.length === 1 ? "alumno" : "alumnos"}`);
+            setAlumnosElegidos([]);
+            queryClient.invalidateQueries({ queryKey: ['admin-users'] });
+        },
+        onError: () => toast.error("No se pudo asignar el grado"),
+    });
+    const alternarAlumno = (id: number) => setAlumnosElegidos((a) => a.includes(id) ? a.filter((x) => x !== id) : [...a, id]);
 
     // 3. Mutación para crear usuario
     const createMutation = useMutation({
@@ -248,6 +267,8 @@ export default function AdminDashboard() {
             email,
             role,
             password, // <-- Mandamos la contraseña a Java
+            gradoId: role === "student" ? Number(gradoNuevo) : null,
+            seccionId: role === "student" && seccionNueva ? Number(seccionNueva) : null,
             avatar: avatars[Math.floor(Math.random() * avatars.length)],
         });
     };
@@ -359,7 +380,12 @@ export default function AdminDashboard() {
 
     const registerBulk = () => {
         if (bulkPreview.length === 0) return;
-        bulkCreateMutation.mutate(bulkPreview);
+        const conGrado = bulkPreview.map((u) => u.role === "student" ? { ...u, gradoId: Number(gradoNuevo), seccionId: seccionNueva ? Number(seccionNueva) : null } : u);
+        if (role === "student" && !gradoNuevo) {
+            toast.error("Elige el grado de estos alumnos");
+            return;
+        }
+        bulkCreateMutation.mutate(conGrado);
     };
     // --- LÓGICA DE ANALÍTICAS DIVERSIFICADAS ---
     const sortedAttempts = [...attempts].sort((a: any, b: any) => new Date(a.fecha).getTime() - new Date(b.fecha).getTime());
@@ -734,6 +760,8 @@ export default function AdminDashboard() {
                         <Input required type="text" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Contraseña segura" className="h-11 rounded-lg" />
                     </div>
 
+                    {role === "student" && <SelectorGrado catalogo={catalogo} grado={gradoNuevo} seccion={seccionNueva} onGrado={setGradoNuevo} onSeccion={setSeccionNueva} obligatorio />}
+
                             <Button type="submit" disabled={createMutation.isPending} className="w-full h-11 rounded-lg bg-primary hover:bg-primary/95 text-primary-foreground font-semibold mt-2 shadow-sm">
                                 {createMutation.isPending ? <Loader2 className="w-5 h-5 animate-spin mx-auto" /> : "Registrar"}
                             </Button>
@@ -770,6 +798,8 @@ export default function AdminDashboard() {
                                 <Input required type="text" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Ej: 123456" className="h-11 rounded-lg" />
                                 <p className="text-xs text-muted-foreground">Se les pedirá cambiarla en su primer inicio de sesión.</p>
                             </div>
+
+                            {role === "student" && <SelectorGrado catalogo={catalogo} grado={gradoNuevo} seccion={seccionNueva} onGrado={setGradoNuevo} onSeccion={setSeccionNueva} obligatorio />}
 
                             {bulkPreview.length === 0 ? (
                                 <Button type="button" onClick={handleGeneratePreview} className="w-full h-11 bg-muted hover:bg-muted/80 text-foreground font-semibold flex items-center justify-center gap-2">
@@ -848,10 +878,32 @@ export default function AdminDashboard() {
                                 isToggling={toggleBlockMutation.isPending}
                                 onChangePassword={puedeClaves ? (u) => setSelectedUserForPasswordChange(u) : undefined}
                             />
-                            <UserList 
-                                title="Alumnos" 
-                                tone="lime" 
-                                items={students} 
+                            {puedeCuentas && students.length > 0 && (
+                                <div className="bg-card border border-border rounded-xl shadow-xs p-5 space-y-3 text-left">
+                                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                                        <h3 className="font-display font-bold text-base">Grado y sección de los alumnos</h3>
+                                        {alumnosSinGrado.length > 0 && <span className="text-xs font-bold text-amber-600 dark:text-amber-400">{alumnosSinGrado.length} sin grado</span>}
+                                    </div>
+                                    <p className="text-xs text-muted-foreground">Marca alumnos en la lista y asígnales su grado. El grado define las preguntas y el estilo que ven.</p>
+                                    <SelectorGrado catalogo={catalogo} grado={gradoAsignar} seccion={seccionAsignar} onGrado={setGradoAsignar} onSeccion={setSeccionAsignar} />
+                                    <div className="flex flex-col sm:flex-row gap-2">
+                                        {alumnosSinGrado.length > 0 && (
+                                            <Button type="button" variant="outline" className="h-11 flex-1" onClick={() => setAlumnosElegidos(alumnosSinGrado.map((u: any) => u.id))}>
+                                                {alumnosSinGrado.length === 1 ? "Marcar al alumno sin grado" : `Marcar los ${alumnosSinGrado.length} sin grado`}
+                                            </Button>
+                                        )}
+                                        <Button type="button" className="h-11 flex-1 font-semibold" disabled={!gradoAsignar || alumnosElegidos.length === 0 || asignarGradoMutation.isPending} onClick={() => asignarGradoMutation.mutate()}>
+                                            {asignarGradoMutation.isPending ? <Loader2 className="w-5 h-5 animate-spin mx-auto" /> : `Asignar a ${alumnosElegidos.length} ${alumnosElegidos.length === 1 ? "alumno" : "alumnos"}`}
+                                        </Button>
+                                    </div>
+                                </div>
+                            )}
+                            <UserList
+                                title="Alumnos"
+                                tone="lime"
+                                items={students}
+                                elegidos={puedeCuentas ? alumnosElegidos : undefined}
+                                onElegir={puedeCuentas ? alternarAlumno : undefined}
                                 onRemove={puedeCuentas ? (id) => deleteMutation.mutate(id) : undefined}
                                 isDeleting={deleteMutation.isPending}
                                 onToggleBlock={puedeCuentas ? (id) => toggleBlockMutation.mutate(id) : undefined}
@@ -947,10 +999,43 @@ function Stat({ icon: Icon, label, value, tone }: { icon: any; label: string; va
     );
 }
 
-function UserList({ 
-    title, 
-    tone, 
-    items, 
+function SelectorGrado({ catalogo, grado, seccion, onGrado, onSeccion, obligatorio = false }: {
+    catalogo?: { grados: { id: number; nombre: string; etapa: string }[]; secciones: { id: number; nombre: string }[] };
+    grado: string;
+    seccion: string;
+    onGrado: (v: string) => void;
+    onSeccion: (v: string) => void;
+    obligatorio?: boolean;
+}) {
+    const estilo = "w-full h-11 rounded-lg border border-input bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-primary/20";
+    const de = (etapa: string) => (catalogo?.grados ?? []).filter((g) => g.etapa === etapa);
+    return (
+        <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-3">
+            <div className="space-y-1.5">
+                <Label>Grado</Label>
+                <select required={obligatorio} value={grado} onChange={(e) => onGrado(e.target.value)} className={estilo} aria-label="Grado">
+                    <option value="">Elegir</option>
+                    <optgroup label="Primaria">{de("PRIMARIA").map((g) => <option key={g.id} value={g.id}>{g.nombre}</option>)}</optgroup>
+                    <optgroup label="Secundaria">{de("SECUNDARIA").map((g) => <option key={g.id} value={g.id}>{g.nombre}</option>)}</optgroup>
+                </select>
+            </div>
+            <div className="space-y-1.5">
+                <Label>Sección</Label>
+                <select value={seccion} onChange={(e) => onSeccion(e.target.value)} className={estilo} aria-label="Sección">
+                    <option value="">Ninguna</option>
+                    {(catalogo?.secciones ?? []).map((s) => <option key={s.id} value={s.id}>{s.nombre}</option>)}
+                </select>
+            </div>
+        </div>
+    );
+}
+
+function UserList({
+    title,
+    tone,
+    items,
+    elegidos,
+    onElegir,
     onRemove, 
     isDeleting, 
     onToggleBlock, 
@@ -959,7 +1044,9 @@ function UserList({
 }: { 
     title: string; 
     tone: "lime" | "coral"; 
-    items: any[]; 
+    items: any[];
+    elegidos?: number[];
+    onElegir?: (id: number) => void;
     onRemove?: (id: string) => void;
     isDeleting: boolean;
     onToggleBlock?: (id: string) => void;
@@ -979,6 +1066,7 @@ function UserList({
                     {items.map((u) => (
                         <li key={u.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-6 py-4 hover:bg-muted/30 transition-colors">
                             <div className="flex items-center gap-3 min-w-0">
+                                {onElegir && <input type="checkbox" checked={elegidos?.includes(u.id) ?? false} onChange={() => onElegir(u.id)} aria-label={`Elegir a ${u.nombre || u.name}`} className="w-4 h-4 shrink-0 accent-[hsl(var(--primary))]" />}
                                 <UserAvatar name={u.nombre || u.name || "Usuario"} className="w-9 h-9 shrink-0" />
                                 <div className="min-w-0">
                                     <div className="flex items-center gap-2 flex-wrap">
@@ -988,6 +1076,9 @@ function UserList({
                                                 Bloqueado
                                             </span>
                                         )}
+                                        {u.rol === "STUDENT" && (u.gradoId
+                                            ? <span className="inline-flex px-1.5 py-0.5 rounded text-[10px] font-bold bg-primary/10 text-primary shrink-0">{u.grado}{u.seccion ? ` · ${u.seccion}` : ""}</span>
+                                            : <span className="inline-flex px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-500/15 text-amber-600 dark:text-amber-400 shrink-0">Sin grado</span>)}
                                     </div>
                                     <div className="text-xs text-muted-foreground truncate mt-0.5">{u.correo || u.email}</div>
                                 </div>

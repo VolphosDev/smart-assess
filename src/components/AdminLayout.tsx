@@ -1,5 +1,6 @@
 import { NavLink, Link, Outlet, useNavigate } from "react-router-dom";
 import { LogOut, Sparkles, ShieldCheck, CalendarDays, History, UserCog } from "lucide-react";
+import { SelectorAhorro } from "@/components/SelectorAhorro";
 import { SelectorTema } from "./SelectorTema";
 import { UserAvatar } from "@/lib/icon-mapper";
 import { usePermisos, type Permiso } from "@/lib/permisos";
@@ -58,6 +59,7 @@ export default function AdminLayout() {
                 manera de cambiarlo. La preferencia se guarda en la misma clave, de modo
                 que elegirla aqui vale tambien para el resto de vistas. */}
             <SelectorTema />
+            <SelectorAhorro />
             <button
               type="button"
               onClick={() => {

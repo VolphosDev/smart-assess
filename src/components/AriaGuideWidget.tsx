@@ -172,7 +172,7 @@ const PASOS: PasoTour[] = [
   { id: "resumen-mapa-stats", mision: "mapa", ruta: "/app/mapa-conocimiento", objetivo: '[data-guide="resumen-mapa-stats"]', estado: "idle",
     titulo: "Tu resumen en números", texto: "Cuántos temas llevas evaluados, cuántos dominas, cuántos van en progreso y cuáles necesitan refuerzo." },
   { id: "explicacion-mapa", mision: "mapa", ruta: "/app/mapa-conocimiento", objetivo: '[data-guide="mapa-nodos"]', estado: "pensando",
-    titulo: "Tus temas por colores", texto: "Verde: dominado (75% o más). Amarillo: en progreso. Rojo: conviene reforzarlo." },
+    titulo: "Tus temas por colores", texto: "Verde: logro esperado, cuando aciertas preguntas de aplicar o más en al menos dos días. Amarillo: en progreso. Rojo: conviene reforzarlo." },
   { id: "matriz-cursos", mision: "mapa", ruta: "/app/mapa-conocimiento", objetivo: '[data-guide="matriz-cursos"]', estado: "idle", saltarSiFalta: true,
     titulo: "Cursos por semanas", texto: "Cada casilla cruza un curso con una semana y muestra tu porcentaje de aciertos." },
   { id: "curva-progreso", mision: "mapa", ruta: "/app/mapa-conocimiento", objetivo: '[data-guide="curva-progreso"]', estado: "orgullosa", saltarSiFalta: true,

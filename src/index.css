@@ -506,3 +506,13 @@ All colors MUST be HSL.
 .dark [data-estilo="SOBRIO"], .dark[data-estilo="SOBRIO"] { --j-tinta: #0E0A2B; }
 [data-estilo="SOBRIO"] .pieza, [data-estilo="SOBRIO"] .boton-juego, [data-estilo="SOBRIO"] .opcion-juego { border-width: 2px; box-shadow: 0 3px 0 var(--j-tinta); }
 [data-estilo="SOBRIO"] .guia-texto { display: none; }
+
+/* Modo ahorro de energía (lib/modoAhorro): sin animaciones ni transiciones. */
+:root[data-ahorro="1"] *,
+:root[data-ahorro="1"] *::before,
+:root[data-ahorro="1"] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}

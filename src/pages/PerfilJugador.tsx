@@ -87,7 +87,7 @@ export default function PerfilJugador() {
     const datos: { emoji: string; valor: number | string; texto: string; color: string }[] = [
         { emoji: "🔥", valor: p.racha ?? 0, texto: "días de racha", color: "var(--j-fuego)" },
         { emoji: "🏔️", valor: p.mejorRacha ?? 0, texto: "su mejor racha", color: "#F59E0B" },
-        { emoji: "🧠", valor: p.conceptosDominados ?? 0, texto: "conceptos dominados", color: "#10B981" },
+        { emoji: "🧠", valor: p.conceptosDominados ?? 0, texto: "conceptos logrados", color: "#10B981" },
         { emoji: "📝", valor: p.practicas ?? 0, texto: "prácticas hechas", color: "var(--j-indigo)" },
     ];
 

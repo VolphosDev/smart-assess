@@ -7,6 +7,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import ProtectedRoute from "./components/ProtectedRoute";
 import RequierePermiso from "./components/RequierePermiso";
+import { ModoAhorroProvider } from "@/lib/modoAhorro";
 import { ThemeProvider } from "./components/ThemeProvider";
 
 // Estas dos son la primera pantalla que ve cualquiera: se cargan de inmediato, sin trocear,
@@ -38,6 +39,7 @@ const Course = lazy(() => import("./pages/Course"));
 const EvalModeSelect = lazy(() => import("./pages/EvalModeSelect"));
 const SemanaAria = lazy(() => import("./pages/SemanaAria"));
 const CharlaAria = lazy(() => import("./pages/CharlaAria"));
+const ClaseConAria = lazy(() => import("./pages/ClaseConAria"));
 const AvatarTutor = lazy(() => import("./pages/AvatarTutor"));
 const VideoTutor = lazy(() => import("./pages/VideoTutor"));
 const AdaptivePractice = lazy(() => import("./pages/AdaptivePractice"));
@@ -85,6 +87,7 @@ function CargandoRuta() {
 
 const App = () => (
   <ThemeProvider>
+    <ModoAhorroProvider>
     <QueryClientProvider client={queryClient}>
     <TooltipProvider>
       <Toaster />
@@ -104,6 +107,7 @@ const App = () => (
                 <Route path="curso/:courseId" element={<Course />} />
                 <Route path="curso/:courseId/semana/:semanaId" element={<SemanaAria />} />
                 <Route path="curso/:courseId/semana/:semanaId/charla" element={<CharlaAria />} />
+                <Route path="curso/:courseId/semana/:semanaId/clase" element={<ClaseConAria />} />
                 <Route path="curso/:courseId/semana/:semanaId/evaluacion/:mode" element={<Practice />} />
                 <Route path="curso/:courseId/semana/:semanaId/evaluacion/avatar" element={<AvatarTutor />} />
                 <Route path="curso/:courseId/semana/:semanaId/evaluacion/video" element={<VideoTutor />} />
@@ -164,6 +168,7 @@ const App = () => (
       </BrowserRouter>
     </TooltipProvider>
     </QueryClientProvider>
+    </ModoAhorroProvider>
   </ThemeProvider>
 );
 

@@ -9,6 +9,8 @@ import { toast } from "sonner";
 import React, { useCallback, useRef, useState } from "react";
 import ProgresoIngestaBarra from "@/components/ProgresoIngestaBarra";
 import CuracionTemas from "@/components/CuracionTemas";
+import RevisionHojas from "@/components/repaso/RevisionHojas";
+import RevisionPreparacion from "@/components/repaso/RevisionPreparacion";
 import BancoPreguntas from "@/components/BancoPreguntas";
 import LanzarClaseEnVivo from "@/components/teacher/LanzarClaseEnVivo";
 // 1. IMPORTAMOS EL NUEVO MODAL UNIVERSAL
@@ -512,6 +514,28 @@ export default function TeacherWeek() {
                     </div>
                 </div>
             </motion.section>
+
+            {/* Hojas de repaso que Aria escribe por tema y grado; el docente las aprueba o corrige. */}
+            {!esDemo && materiales.length > 0 && (
+                <motion.section
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.22 }}
+                    className="bg-card border border-border rounded-xl p-6 shadow-soft"
+                >
+                    <RevisionHojas semanaId={semanaId} />
+                </motion.section>
+            )}
+            {!esDemo && materiales.length > 0 && (
+                <motion.section
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.21 }}
+                    className="bg-card border border-border rounded-xl p-6 shadow-soft"
+                >
+                    <RevisionPreparacion semanaId={semanaId} />
+                </motion.section>
+            )}
 
             {/* Banco de preguntas: lo que la IA generó, auditable por el docente. */}
             <motion.section

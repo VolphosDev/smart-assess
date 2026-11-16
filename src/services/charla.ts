@@ -45,5 +45,7 @@ export interface EstadoCharla {
 
 export const charlaApi = {
     iniciar: (mongoId: string, desafio: boolean) => apiClient.post<Charla>("/charla/iniciar", { mongoId, desafio }),
+    /** Pide al servidor que deje lista la próxima charla mientras el alumno mira su semana. */
+    preparar: (mongoId: string) => apiClient.post<{ preparando: boolean }>("/charla/preparar", { mongoId }),
     estado: (mongoId: string) => apiClient.get<EstadoCharla>(`/charla/estado?mongoId=${encodeURIComponent(mongoId)}`),
 };

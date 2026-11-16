@@ -1,4 +1,4 @@
-import { useContext, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { motion, useReducedMotion } from "framer-motion";
@@ -6,6 +6,7 @@ import { ArrowLeft, BookOpen, Check, Lock, Swords } from "lucide-react";
 import { AriaSvg } from "@/components/Aria";
 import { Escenario, SombraDeAria } from "@/components/charla/Escenario";
 import { UniversalPreviewModal } from "@/components/UniversalPreviewModal";
+import { RepasoConAria } from "@/components/repaso/RepasoConAria";
 import { useEvalModeSelect } from "@/hooks/useEvalModeSelect";
 import { VarianteAriaContext } from "@/lib/ariaAccesorios";
 import { precargarMaterial } from "@/lib/cacheMateriales";
@@ -36,6 +37,12 @@ export default function SemanaAria() {
         queryFn: () => charlaApi.estado(mongoId),
         enabled: esAlumno && !!mongoId && !esDemo,
     });
+
+    // Se pide cuando ya se conoce su avance, para que la charla preparada corresponda a su nivel.
+    const estadoListo = !!estado;
+    useEffect(() => {
+        if (estadoListo && esAlumno && mongoId && !esDemo) charlaApi.preparar(mongoId).catch(() => { /* se generará al empezar */ });
+    }, [estadoListo, esAlumno, mongoId, esDemo]);
 
     // El recorrido guiado y la vista del docente siguen usando la pantalla anterior.
     if (esDemo || !esAlumno) return <EvalModeSelect />;
@@ -109,6 +116,8 @@ export default function SemanaAria() {
                 </div>
             </Escenario>
             )}
+
+            {mongoId && <RepasoConAria semanaId={semanaId} primaria={primaria} sobrio={sobrio} claseHref={`/app/curso/${courseId}/semana/${semanaId}/clase`} />}
 
             <div className="grid md:grid-cols-2 gap-5">
                 <section className={tarjeta}>
