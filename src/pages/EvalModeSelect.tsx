@@ -50,6 +50,13 @@ const SHOW_TESTING_TOOLS =
     import.meta.env.DEV || import.meta.env.VITE_TESTING_TOOLS === "true";
     // import.meta.env.DEV || import.meta.env.VITE_TESTING_TOOLS === "true";
 
+/**
+ * Detección de errores apagada por ahora (03/12/2026): fue el tipo con más fallas en las corridas
+ * del banco y el backend tampoco la genera (app.tipos.deteccion-errores). Se vuelve a mostrar
+ * compilando con VITE_DETECCION_ERRORES=true y encendiendo DETECCION_ERRORES en el backend.
+ */
+const DETECCION_ERRORES_ACTIVA = import.meta.env.VITE_DETECCION_ERRORES === "true";
+
 const evalModes = [
     {
         id: "OPCION_MULTIPLE",
@@ -121,7 +128,7 @@ const evalModes = [
         duration: "5–10 min",
         disabled: false,
     },
-];
+].filter((m) => m.id !== "DETECCION_ERRORES" || DETECCION_ERRORES_ACTIVA);
 
 /**
  * ¿Recomienda el comité este formato?

@@ -20,7 +20,12 @@ export function segundosPara(p: Question, tipo: string, nivelBloom?: string | nu
     const extraBloom = /5|6|evalu|crea|sintes/.test(bloom) ? 20 : /3|4|aplic|anali/.test(bloom) ? 10 : 0;
     const extraTipo = tipo === "ABIERTA" ? 45 : tipo === "DETECCION_ERRORES" ? 30 : 0;
     const total = 8 + palabras * 0.4 + extraBloom + extraTipo;
-    return Math.min(150, Math.max(15, Math.round(total / 5) * 5));
+    const base = Math.min(150, Math.max(15, Math.round(total / 5) * 5));
+    // Tiempo de lectura del texto base (misma fórmula que el backend): 0,25 s por palabra, redondeado a 5.
+    const textoBase = p.texto_base?.trim();
+    if (!textoBase) return base;
+    const palabrasTexto = textoBase.split(/\s+/).length;
+    return base + Math.round((palabrasTexto * 0.25) / 5) * 5;
 }
 
 const SEGUNDOS_EXTRA = 15;

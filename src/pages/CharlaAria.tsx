@@ -5,9 +5,11 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowLeft, Mic, Send, Volume2, VolumeX } from "lucide-react";
 import { toast } from "sonner";
 import { AriaSvg, type ExpresionAria } from "@/components/Aria";
+import { CargaConAria } from "@/components/charla/CargaConAria";
 import { Escenario, SombraDeAria } from "@/components/charla/Escenario";
 import { VistaSobria } from "@/components/charla/VistaSobria";
 import { PreguntaDeteccionErrores } from "@/components/practice/PreguntaDeteccionErrores";
+import { TextoBase } from "@/components/practice/TextoBase";
 import { segundosPara } from "@/hooks/useContrarreloj";
 import { refrescarProgreso } from "@/lib/refrescarProgreso";
 import { reproducirAcierto, reproducirError, reproducirLogro, reproducirMiau, reproducirRonroneo } from "@/lib/sonidos";
@@ -87,6 +89,11 @@ export default function CharlaAria() {
     const [fiesta, setFiesta] = useState(0);
     const varianteAria = useContext(VarianteAriaContext);
     const iniciado = useRef(false);
+    // Si la charla tarda más de 1 s, Aria corre hacia los libros; al llegar las preguntas termina
+    // la carrera y recién entonces empieza la charla (ver CargaConAria).
+    const [carrera, setCarrera] = useState(false);
+    const enCarrera = useRef(false);
+    const [pendiente, setPendiente] = useState<Charla | null>(null);
     const turnoVoz = useRef(0);
 
     const estilo: EstiloCharla = charla ? estiloDe(charla.etapa, charla.ciclo) : ((params.get("e") as EstiloCharla | null) ?? "SOBRIO");
@@ -100,6 +107,21 @@ export default function CharlaAria() {
         const id = setInterval(() => setEspera((n) => (n + 1) % FRASES_ESPERA.length), 2600);
         return () => clearInterval(id);
     }, [fase]);
+
+    useEffect(() => {
+        if (fase !== "cargando") return;
+        const id = setTimeout(() => { enCarrera.current = true; setCarrera(true); }, 1000);
+        return () => clearTimeout(id);
+    }, [fase]);
+
+    const terminarCarrera = useCallback(() => {
+        if (!pendiente) return;
+        setCharla(pendiente);
+        setPendiente(null);
+        setCarrera(false);
+        enCarrera.current = false;
+        setFase("leyendo");
+    }, [pendiente]);
 
     useEffect(() => {
         if (iniciado.current) return;
@@ -118,7 +140,11 @@ export default function CharlaAria() {
             return;
         }
         charlaApi.iniciar(mongoId, desafio)
-            .then((c) => { setCharla(c); setFase("leyendo"); })
+            .then((c) => {
+                if (enCarrera.current) { setPendiente(c); return; }
+                setCharla(c);
+                setFase("leyendo");
+            })
             .catch((e) => {
                 setErrorTexto(esIaNoDisponible(e) ? "Me quedé dormida un momento. Inténtalo en unos minutos." : mensajeDe(e, "No pude preparar la charla."));
                 setAnimo("triste");
@@ -367,7 +393,8 @@ export default function CharlaAria() {
                 frase="Preparando tus preguntas" errorTexto={errorTexto} pregunta={pregunta} opciones={opciones} palabra={palabra} visibles={visibles} linea={linea} fallidas={fallidas}
                 ocultas={ocultas} elegida={elegida} texto={texto} setTexto={setTexto} resultado={resultado} bloqueado={bloqueado} correcta={correcta} ayudas={ayudas} precioPista={precioPista}
                 restantes={restantes} usando={usando} escuchando={escuchando} resumen={resumen} desafio={desafio} saltarLectura={saltarLectura} enviar={enviar} enviarEscrito={enviarEscrito}
-                usarAyuda={usarAyuda} siguiente={siguiente} dictar={dictar} />
+                usarAyuda={usarAyuda} siguiente={siguiente} dictar={dictar}
+                carrera={carrera && fase === "cargando" ? <CargaConAria primaria={false} listo={!!pendiente} onTerminar={terminarCarrera} /> : null} />
         );
     }
 
@@ -393,7 +420,11 @@ export default function CharlaAria() {
                     </button>
                 </header>
 
-                {fase === "cargando" || fase === "error" ? (
+                {fase === "cargando" && carrera ? (
+                    <div className="flex-1 flex items-end p-4 sm:p-8">
+                        <CargaConAria primaria={primaria} listo={!!pendiente} onTerminar={terminarCarrera} className="max-w-4xl mx-auto" />
+                    </div>
+                ) : fase === "cargando" || fase === "error" ? (
                     <div className="flex-1 flex flex-col items-center justify-center gap-5 p-6 text-center">
                         <Burbuja><span className="font-juego text-xl font-bold">{fase === "error" ? errorTexto : FRASES_ESPERA[espera]}</span></Burbuja>
                         <div className="w-56 h-64"><AriaSvg estado={fase === "error" ? "triste" : "pensando"} className="w-full h-full" /></div>
@@ -419,6 +450,7 @@ export default function CharlaAria() {
                         </motion.div>
 
                         <div className="order-1 md:order-2 space-y-3 pb-3">
+                            <TextoBase texto={pregunta.texto_base} className="pieza rounded-3xl bg-card px-5 py-4 text-base md:text-lg alto:text-xl" />
                             <Burbuja onClick={fase === "leyendo" ? saltarLectura : undefined}>
                                 {pregunta.repaso && <p className="text-xs font-extrabold uppercase tracking-wide text-[var(--j-fuego)] mb-1">Repaso</p>}
                                 <p className={cn("font-juego font-bold leading-snug", primaria ? "text-2xl alto:text-[32px]" : "text-xl md:text-2xl alto:text-[30px]")}>

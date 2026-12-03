@@ -5,6 +5,7 @@ import { PreguntaVF } from "./PreguntaVF";
 import { PreguntaAbierta } from "./PreguntaAbierta";
 import { PreguntaDeteccionErrores } from "./PreguntaDeteccionErrores";
 import VisualQuiz from "@/pages/VisualQuiz";
+import { TextoBase } from "./TextoBase";
 import { AriaAcompana } from "@/components/AriaAcompana";
 
 interface PreguntaCardProps {
@@ -61,6 +62,8 @@ export function PreguntaCard({
                 </span>
                 <AriaAcompana className="ml-auto" />
             </div>
+
+            <TextoBase texto={pregunta.texto_base} />
 
             {tipo === "OPCION_MULTIPLE" && (
                 <PreguntaMultiple pregunta={pregunta} index={index} valor={valor} onChange={onChange} disabled={disabled} resultado={resultado} ocultas={ocultas} />

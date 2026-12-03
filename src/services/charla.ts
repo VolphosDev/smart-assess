@@ -14,6 +14,8 @@ export interface PreguntaCharla {
     opciones_o_respuesta?: string[] | string;
     tipo_pregunta: string;
     nivel_bloom?: string;
+    /** Fragmento del material (caso, experimento, datos) que la pregunta necesita para entenderse. */
+    texto_base?: string;
     concepto?: string;
     repaso?: boolean;
     /** Solo existen después de responder: el servidor las entrega con la calificación. */

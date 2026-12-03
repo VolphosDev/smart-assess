@@ -1,9 +1,11 @@
+import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowLeft, Mic, Send, Volume2, VolumeX } from "lucide-react";
 import { AriaSvg, type ExpresionAria } from "@/components/Aria";
 import { SombraDeAria } from "@/components/charla/Escenario";
 import { PreguntaDeteccionErrores } from "@/components/practice/PreguntaDeteccionErrores";
+import { TextoBase } from "@/components/practice/TextoBase";
 import type { PreguntaCharla } from "@/services/charla";
 import type { Poder } from "@/services/gamificacion";
 import type { Question } from "@/types/Evaluation";
@@ -25,6 +27,8 @@ export interface VistaSobriaProps {
     voz: boolean;
     alternarVoz: () => void;
     frase: string;
+    /** Pantalla de carga con Aria yendo a los libros (CargaConAria); null mientras no hace falta. */
+    carrera?: ReactNode;
     errorTexto: string;
     pregunta?: PreguntaCharla;
     opciones: string[];
@@ -92,7 +96,9 @@ export function VistaSobria(v: VistaSobriaProps) {
                     </button>
                 </header>
 
-                {v.fase === "cargando" || v.fase === "error" ? (
+                {v.fase === "cargando" && v.carrera ? (
+                    <div className="relative z-10 flex-1 flex items-end p-4 sm:p-8">{v.carrera}</div>
+                ) : v.fase === "cargando" || v.fase === "error" ? (
                     <div className="relative z-10 flex-1 flex flex-col items-center justify-center gap-4 p-8 text-center text-white">
                         <div className="w-52 h-60"><AriaSvg estado={v.fase === "error" ? "triste" : "pensando"} className="w-full h-full" /></div>
                         <p className="font-juego text-2xl font-extrabold">{v.fase === "error" ? v.errorTexto : v.frase}</p>
@@ -111,6 +117,7 @@ export function VistaSobria(v: VistaSobriaProps) {
                 ) : p ? (
                     <div className="relative z-10 flex-1 grid md:grid-cols-[minmax(0,1fr)_230px] alto:grid-cols-[minmax(0,1fr)_340px] gap-4 p-4 pt-1 alto:px-6 alto:pb-6">
                         <div className="flex flex-col justify-center gap-3 alto:gap-4 min-w-0">
+                            <TextoBase texto={p.texto_base} className="pieza rounded-3xl bg-card px-6 py-4 alto:px-8 alto:py-5 text-base alto:text-xl" />
                             <div onClick={v.fase === "leyendo" ? v.saltarLectura : undefined} className={cn("pieza rounded-3xl bg-card px-6 py-5 alto:px-8 alto:py-7", v.fase === "leyendo" && "cursor-pointer")}>
                                 {p.repaso && <p className="text-xs font-extrabold text-[var(--j-fuego)] mb-1">Repaso</p>}
                                 <h1 className="font-juego text-2xl md:text-[28px] alto:text-[36px] font-extrabold leading-tight">

@@ -83,6 +83,20 @@ export interface ClaseAria {
     imagenes: ImagenPaso[];
 }
 
+/** Una pregunta del banco que Aria preparó para las charlas (ver BancoCharlaService.paraDocente). */
+export interface PreguntaDeCharla {
+    id: number;
+    tipo: string;
+    nivel: string;
+    concepto?: string | null;
+    enunciado: string;
+    textoBase?: string | null;
+    opciones: string[];
+    respuesta?: string | null;
+    justificacion?: string | null;
+    entregas: number;
+}
+
 export const preparacionApi = {
     mapas: (semanaId: string) => apiClient.get<MapaConceptual[]>(`/mapas/semana/${semanaId}`),
     revisarMapa: (id: number, cambios: { importancias?: Record<string, Importancia>; quitar?: string[]; estado?: string; decisiones?: Record<string, Contradiccion["seEnsena"]> }) =>
@@ -92,6 +106,7 @@ export const preparacionApi = {
     clase: (semanaId: string) => apiClient.get<{ clase: ClaseAria | null; preparando: boolean }>(`/clases/semana/${semanaId}`),
     revisionClases: (semanaId: string) =>
         apiClient.get<{ clases: ClaseAria[]; banco: Record<string, number> }>(`/clases/semana/${semanaId}/revision`),
+    bancoDeCharla: (semanaId: string) => apiClient.get<{ preguntas: PreguntaDeCharla[] }>(`/clases/semana/${semanaId}/banco`),
     revisarClase: (id: number, estado: string) => apiClient.put<ClaseAria>(`/clases/${id}`, { estado }),
     revisarImagen: (id: number, estado: "APROBADA" | "RECHAZADA") => apiClient.put<{ estado: string }>(`/clases/imagen/${id}`, { estado }),
     otraImagen: (id: number) => apiClient.post<{ mensaje: string }>(`/clases/imagen/${id}/otra`, {}),

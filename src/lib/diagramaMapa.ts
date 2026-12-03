@@ -113,7 +113,8 @@ export function diagramar(nodos: NodoEntrada[], relaciones: RelacionEntrada[], c
         const alto = altoCaja(n.lineas);
         // Hijos agrupados por frase de enlace, en el orden en que aparecen.
         const grupos = new Map<string, RelacionEntrada[]>();
-        hijos.get(id)!.forEach((r) => { const f = frase(r).toLowerCase(); grupos.set(f, [...(grupos.get(f) ?? []), r]); });
+        // Sin frases (mapa compacto), cada rama es su propio grupo: así también se reparten en filas.
+        hijos.get(id)!.forEach((r) => { const f = frase(r).toLowerCase() || `#${abajo(r)}`; grupos.set(f, [...(grupos.get(f) ?? []), r]); });
         const subbloques: { texto: string; rels: RelacionEntrada[]; b: Bloque; ancho: number }[] = [];
         for (const rels of grupos.values()) {
             const soloHojas = rels.every((r) => hijos.get(abajo(r))!.length === 0);

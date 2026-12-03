@@ -182,7 +182,7 @@ export default function BancoPreguntas({ semanaId }: { semanaId: string | number
     if (!data || data.total === 0) {
         return (
             <p className="text-sm text-muted-foreground py-4">
-                {data?.nota ?? "Todavía no se ha generado ninguna pregunta para esta semana."}
+                {data?.nota ?? "Todavía no hay prácticas generadas a pedido en esta semana."}
             </p>
         );
     }

@@ -160,7 +160,7 @@ export default function RevisionPreparacion({ semanaId }: { semanaId: string }) 
                                                 <ImagenProtegida url={img.url} alt={p.ilustracion || p.titulo} className="w-48 rounded-md border border-border" />
                                             ) : <ImageOff className="w-8 h-8 text-muted-foreground" />}
                                             <div className="space-y-1 flex-1 min-w-[12rem]">
-                                                <p className="text-xs"><span className="font-semibold">Ilustración ({img.estilo === "ANIMALES" ? "con animales" : "sobria"}):</span> {p.ilustracion}</p>
+                                                <p className="text-xs"><span className="font-semibold">Ilustración ({img.estilo === "MATERIAL" ? "tomada de tu material" : img.estilo === "ANIMALES" ? "con animales" : "sobria"}):</span> {p.ilustracion}</p>
                                                 <p className="text-xs text-muted-foreground">
                                                     {img.estado === "PENDIENTE" ? "Espera tu aprobación." : img.estado === "APROBADA" ? "Aprobada: la ven tus alumnos." : img.estado === "RECHAZADA" ? "Rechazada." : "El validador la descartó o no se pudo generar."}
                                                     {img.validacion ? ` Validador: ${img.validacion}` : ""}

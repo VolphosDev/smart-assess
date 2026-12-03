@@ -23,6 +23,8 @@ export interface AsignacionLibro {
     /** null crea una semana nueva. */
     semanaId: string | null;
     nombreTema: string | null;
+    /** Páginas que fijó el docente (PDF). Si vienen, mandan sobre las de los capítulos. */
+    rangos?: { desde: number; hasta: number }[];
 }
 
 export const librosApi = {

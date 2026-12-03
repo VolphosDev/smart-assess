@@ -1,10 +1,10 @@
 import { useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { BookOpen, Loader2, Upload } from "lucide-react";
+import { BookOpen, Loader2, Plus, Upload, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { librosApi, type AnalisisLibro } from "@/services/libros";
+import { librosApi, type AnalisisLibro, type CapituloLibro } from "@/services/libros";
 import { cn } from "@/lib/utils";
 
 interface Semana { id: string; numSem?: string; nombreTema?: string }
@@ -13,6 +13,12 @@ interface Semana { id: string; numSem?: string; nombreTema?: string }
 type Destino = { tipo: "no" } | { tipo: "existente"; id: string } | { tipo: "nueva"; n: number };
 
 const clave = (d: Destino) => (d.tipo === "no" ? "no" : d.tipo === "existente" ? `e:${d.id}` : `n:${d.n}`);
+/** Una parte del libro tal como quedará: la que detectó Aria (con sus páginas corregidas) o una que agregó el docente. */
+type Parte = CapituloLibro & { agregada?: boolean };
+
+/** Las partes que agrega el docente llevan índices desde aquí, para no chocar con las detectadas. */
+const PRIMERA_AGREGADA = 10000;
+
 const desdeClave = (k: string): Destino => (k === "no" ? { tipo: "no" } : k.startsWith("e:") ? { tipo: "existente", id: k.slice(2) } : { tipo: "nueva", n: Number(k.slice(2)) });
 
 /**
@@ -21,6 +27,10 @@ const desdeClave = (k: string): Destino => (k === "no" ? { tipo: "no" } : k.star
  * Paso 1: se sube y Aria detecta sus capítulos, unidades, fichas o sesiones. Paso 2: el docente elige
  * cuáles guardar y a qué semana va cada uno; varios capítulos pueden ir a la misma semana. Paso 3: el
  * PDF se corta y cada semana recibe solo su parte, que Aria prepara como cualquier material.
+ *
+ * En un PDF el docente puede corregir las páginas de cada parte y agregar partes propias: la detección
+ * de Aria es una propuesta, no la última palabra. Si una parte pasa de 15 MB, el servidor la comprime
+ * (une dibujos repetidos y achica imágenes); si aun así no cabe, avisa y no guarda nada.
  */
 export function RepartirLibro({ courseId, semanas }: { courseId: string; semanas: Semana[] }) {
     const qc = useQueryClient();
@@ -29,6 +39,7 @@ export function RepartirLibro({ courseId, semanas }: { courseId: string; semanas
     const [analizando, setAnalizando] = useState(false);
     const [repartiendo, setRepartiendo] = useState(false);
     const [analisis, setAnalisis] = useState<AnalisisLibro | null>(null);
+    const [partes, setPartes] = useState<Parte[]>([]);
     const [destinos, setDestinos] = useState<Record<number, Destino>>({});
     const [nombres, setNombres] = useState<Record<string, string>>({});
     const [resultado, setResultado] = useState<{ semanaId: string; nombreArchivo: string; paginas: number }[] | null>(null);
@@ -39,6 +50,7 @@ export function RepartirLibro({ courseId, semanas }: { courseId: string; semanas
         try {
             const a = await librosApi.analizar(courseId, f);
             setAnalisis(a);
+            setPartes(a.capitulos.map((c) => ({ ...c })));
             // Por defecto: cada capítulo a su propia semana nueva, salvo la presentación.
             const d: Record<number, Destino> = {};
             let n = 1;
@@ -64,26 +76,56 @@ export function RepartirLibro({ courseId, semanas }: { courseId: string; semanas
         if (!analisis) return;
         const d: Record<number, Destino> = {};
         let n = 1;
-        analisis.capitulos.forEach((c) => { d[c.indice] = como === "ninguna" ? { tipo: "no" } : { tipo: "nueva", n: como === "juntas" ? 1 : n++ }; });
+        partes.forEach((c) => { d[c.indice] = como === "ninguna" ? { tipo: "no" } : { tipo: "nueva", n: como === "juntas" ? 1 : n++ }; });
         setDestinos(d);
     };
 
+    /** Por qué no se pueden usar esas páginas; null si están bien. */
+    const errorDePaginas = (c: Parte): string | null => {
+        if (!analisis?.esPdf) return null;
+        if (!Number.isInteger(c.desde) || !Number.isInteger(c.hasta)) return "Escribe las dos páginas";
+        if (c.desde < 1 || c.hasta > analisis.paginas) return `El libro va de la página 1 a la ${analisis.paginas}`;
+        if (c.desde > c.hasta) return "La primera página va antes que la última";
+        return null;
+    };
+    const hayErrores = partes.some((c) => (destinos[c.indice]?.tipo ?? "no") !== "no" && errorDePaginas(c) !== null);
+
+    const cambiarParte = (indice: number, cambio: Partial<Parte>) =>
+        setPartes((ps) => ps.map((p) => (p.indice === indice ? { ...p, ...cambio } : p)));
+
+    const agregarParte = () => {
+        if (!analisis) return;
+        const indice = Math.max(PRIMERA_AGREGADA - 1, ...partes.map((p) => p.indice)) + 1;
+        const n = partes.filter((p) => p.agregada).length + 1;
+        setPartes((ps) => [...ps, { indice, titulo: `Parte agregada ${n}`, desde: 1, hasta: Math.min(analisis.paginas, 1), muestra: "", agregada: true }]);
+        setDestinos((d) => ({ ...d, [indice]: { tipo: "nueva", n: maxNueva + 1 } }));
+    };
+
+    const quitarParte = (indice: number) => {
+        setPartes((ps) => ps.filter((p) => p.indice !== indice));
+        setDestinos((d) => { const x = { ...d }; delete x[indice]; return x; });
+    };
+
     const confirmar = async () => {
-        if (!analisis || grupos.size === 0) return;
+        if (!analisis || grupos.size === 0 || hayErrores) return;
         setRepartiendo(true);
         try {
             const asignaciones = [...grupos.entries()].map(([k, caps]) => {
                 const d = desdeClave(k);
-                const primero = analisis.capitulos.find((c) => c.indice === Math.min(...caps));
+                const delGrupo = partes.filter((p) => caps.includes(p.indice)).sort((a, b) => a.desde - b.desde);
+                const primero = delGrupo[0];
                 return {
-                    capitulos: caps.sort((a, b) => a - b),
+                    // Las detectadas dan el nombre; las páginas las mandan los rangos (en un PDF).
+                    capitulos: delGrupo.filter((p) => !p.agregada).map((p) => p.indice),
                     semanaId: d.tipo === "existente" ? d.id : null,
-                    nombreTema: nombres[k]?.trim() || (d.tipo === "nueva" ? primero?.titulo ?? null : null),
+                    nombreTema: nombres[k]?.trim() || (d.tipo === "nueva" || delGrupo.every((p) => p.agregada) ? primero?.titulo ?? null : null),
+                    rangos: analisis.esPdf ? delGrupo.map((p) => ({ desde: p.desde, hasta: p.hasta })) : undefined,
                 };
             });
             const r = await librosApi.repartir(analisis.libroId, courseId, asignaciones);
             setResultado(r.partes);
             setAnalisis(null);
+            setPartes([]);
             qc.invalidateQueries({ queryKey: ["semanas", courseId] });
             toast.success(`Libro repartido en ${r.partes.length} semana(s). Aria está preparando cada parte.`);
         } catch (e) {
@@ -114,7 +156,7 @@ export function RepartirLibro({ courseId, semanas }: { courseId: string; semanas
             <Button variant="outline" onClick={() => setAbierto(true)} className="inline-flex items-center gap-2 rounded-xl font-bold text-sm shrink-0">
                 <BookOpen className="w-4 h-4" /> Subir libro por semanas
             </Button>
-            <Dialog open={abierto} onOpenChange={(o) => { setAbierto(o); if (!o) { setAnalisis(null); setResultado(null); } }}>
+            <Dialog open={abierto} onOpenChange={(o) => { setAbierto(o); if (!o) { setAnalisis(null); setPartes([]); setResultado(null); } }}>
                 <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
                     <DialogHeader>
                         <DialogTitle>Subir un libro o cuaderno y repartirlo por semanas</DialogTitle>
@@ -144,23 +186,61 @@ export function RepartirLibro({ courseId, semanas }: { courseId: string; semanas
                                 <Button size="sm" variant="outline" onClick={() => todas("una")}>Una semana por parte</Button>
                                 <Button size="sm" variant="outline" onClick={() => todas("juntas")}>Todo en una semana</Button>
                                 <Button size="sm" variant="outline" onClick={() => todas("ninguna")}>No guardar nada</Button>
+                                {analisis.esPdf && (
+                                    <Button size="sm" variant="outline" onClick={agregarParte}><Plus className="w-4 h-4 mr-1" /> Agregar parte</Button>
+                                )}
                             </div>
+                            {analisis.esPdf && (
+                                <p className="text-xs text-muted-foreground">
+                                    Puedes corregir las páginas de cada parte. Si una semana pasa de 15 MB, Aria comprime el PDF (une los dibujos repetidos y achica las imágenes); si aun así no cabe, te avisa antes de guardar nada.
+                                </p>
+                            )}
                             <ul className="divide-y divide-border rounded-lg border border-border p-0">
-                                {analisis.capitulos.map((c) => {
+                                {partes.map((c) => {
                                     const d = destinos[c.indice] ?? { tipo: "no" };
+                                    const error = d.tipo !== "no" ? errorDePaginas(c) : null;
+                                    const numero = (v: string) => (v === "" ? NaN : Number(v));
                                     return (
                                         <li key={c.indice} className={cn("list-none p-3 flex flex-col md:flex-row md:items-center gap-2", d.tipo === "no" && "opacity-60")}>
-                                            <div className="flex-1 min-w-0">
-                                                <p className="font-semibold text-sm">{c.titulo}</p>
-                                                <p className="text-xs text-muted-foreground">
-                                                    {analisis.esPdf ? `Páginas ${c.desde} a ${c.hasta}` : `Sección ${c.desde}`} · {c.muestra}
-                                                </p>
+                                            <div className="flex-1 min-w-0 space-y-1">
+                                                {c.agregada ? (
+                                                    <input aria-label="Nombre de la parte" value={c.titulo}
+                                                        onChange={(e) => cambiarParte(c.indice, { titulo: e.target.value })}
+                                                        className="font-semibold text-sm rounded-md border border-border bg-background px-2 py-1 w-full md:w-80" />
+                                                ) : (
+                                                    <p className="font-semibold text-sm">{c.titulo}</p>
+                                                )}
+                                                {analisis.esPdf ? (
+                                                    <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                                                        <span>Páginas</span>
+                                                        <input type="number" min={1} max={analisis.paginas} aria-label={`Primera página de ${c.titulo}`}
+                                                            value={Number.isNaN(c.desde) ? "" : c.desde}
+                                                            onChange={(e) => cambiarParte(c.indice, { desde: numero(e.target.value) })}
+                                                            className="w-16 rounded-md border border-border bg-background px-1.5 py-0.5 text-foreground" />
+                                                        <span>a</span>
+                                                        <input type="number" min={1} max={analisis.paginas} aria-label={`Última página de ${c.titulo}`}
+                                                            value={Number.isNaN(c.hasta) ? "" : c.hasta}
+                                                            onChange={(e) => cambiarParte(c.indice, { hasta: numero(e.target.value) })}
+                                                            className="w-16 rounded-md border border-border bg-background px-1.5 py-0.5 text-foreground" />
+                                                    </div>
+                                                ) : null}
+                                                {analisis.esPdf ? (
+                                                    c.muestra ? <p className="text-xs text-muted-foreground line-clamp-1 break-all">{c.muestra}</p> : null
+                                                ) : (
+                                                    <p className="text-xs text-muted-foreground">Sección {c.desde} · {c.muestra}</p>
+                                                )}
+                                                {error && <p className="text-xs text-destructive">{error}</p>}
                                             </div>
                                             <select aria-label={`Destino de ${c.titulo}`} value={clave(d)}
                                                 onChange={(e) => setDestinos((x) => ({ ...x, [c.indice]: desdeClave(e.target.value) }))}
                                                 className="text-sm rounded-md border border-border bg-background px-2 py-1.5 md:w-64">
                                                 {opciones()}
                                             </select>
+                                            {c.agregada && (
+                                                <Button size="icon" variant="ghost" aria-label={`Quitar ${c.titulo}`} onClick={() => quitarParte(c.indice)}>
+                                                    <X className="w-4 h-4" />
+                                                </Button>
+                                            )}
                                         </li>
                                     );
                                 })}
@@ -172,7 +252,7 @@ export function RepartirLibro({ courseId, semanas }: { courseId: string; semanas
                                     {[...grupos.entries()].map(([k, caps]) => {
                                         const d = desdeClave(k);
                                         const semana = d.tipo === "existente" ? semanas.find((s) => s.id === d.id) : null;
-                                        const primero = analisis.capitulos.find((c) => c.indice === Math.min(...caps));
+                                        const primero = partes.filter((p) => caps.includes(p.indice)).sort((a, b) => a.desde - b.desde)[0];
                                         return (
                                             <div key={k} className="flex flex-col sm:flex-row sm:items-center gap-2 text-sm">
                                                 <span className="font-medium sm:w-44 shrink-0">{semana ? semana.numSem : `Semana nueva ${d.tipo === "nueva" ? d.n : ""}`}</span>
@@ -188,8 +268,8 @@ export function RepartirLibro({ courseId, semanas }: { courseId: string; semanas
                                 </div>
                             )}
                             <div className="flex gap-2 justify-end">
-                                <Button variant="outline" onClick={() => setAnalisis(null)}>Elegir otro archivo</Button>
-                                <Button onClick={confirmar} disabled={repartiendo || grupos.size === 0}>
+                                <Button variant="outline" onClick={() => { setAnalisis(null); setPartes([]); }}>Elegir otro archivo</Button>
+                                <Button onClick={confirmar} disabled={repartiendo || grupos.size === 0 || hayErrores}>
                                     {repartiendo ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Repartiendo…</> : "Guardar y repartir"}
                                 </Button>
                             </div>
