@@ -7,6 +7,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import ProtectedRoute from "./components/ProtectedRoute";
 import RequierePermiso from "./components/RequierePermiso";
+import { ModoAhorroProvider } from "@/lib/modoAhorro";
 import { ThemeProvider } from "./components/ThemeProvider";
 
 // Estas dos son la primera pantalla que ve cualquiera: se cargan de inmediato, sin trocear,
@@ -30,8 +31,15 @@ const AdminLayout = lazy(() => import("./components/AdminLayout"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const Practice = lazy(() => import("./pages/Practice"));
 const HistoryPage = lazy(() => import("./pages/HistoryPage"));
+const Tienda = lazy(() => import("./pages/Tienda"));
+const PerfilJugador = lazy(() => import("./pages/PerfilJugador"));
+const ClaseEnVivoAlumno = lazy(() => import("./pages/ClaseEnVivoAlumno"));
+const ClaseEnVivoDocente = lazy(() => import("./pages/teacher/ClaseEnVivoDocente"));
 const Course = lazy(() => import("./pages/Course"));
 const EvalModeSelect = lazy(() => import("./pages/EvalModeSelect"));
+const SemanaAria = lazy(() => import("./pages/SemanaAria"));
+const CharlaAria = lazy(() => import("./pages/CharlaAria"));
+const ClaseConAria = lazy(() => import("./pages/ClaseConAria"));
 const AvatarTutor = lazy(() => import("./pages/AvatarTutor"));
 const VideoTutor = lazy(() => import("./pages/VideoTutor"));
 const AdaptivePractice = lazy(() => import("./pages/AdaptivePractice"));
@@ -79,6 +87,7 @@ function CargandoRuta() {
 
 const App = () => (
   <ThemeProvider>
+    <ModoAhorroProvider>
     <QueryClientProvider client={queryClient}>
     <TooltipProvider>
       <Toaster />
@@ -96,13 +105,18 @@ const App = () => (
                 <Route index element={<Dashboard />} />
                 <Route path="practica" element={<Practice />} />
                 <Route path="curso/:courseId" element={<Course />} />
-                <Route path="curso/:courseId/semana/:semanaId" element={<EvalModeSelect />} />
+                <Route path="curso/:courseId/semana/:semanaId" element={<SemanaAria />} />
+                <Route path="curso/:courseId/semana/:semanaId/charla" element={<CharlaAria />} />
+                <Route path="curso/:courseId/semana/:semanaId/clase" element={<ClaseConAria />} />
                 <Route path="curso/:courseId/semana/:semanaId/evaluacion/:mode" element={<Practice />} />
                 <Route path="curso/:courseId/semana/:semanaId/evaluacion/avatar" element={<AvatarTutor />} />
                 <Route path="curso/:courseId/semana/:semanaId/evaluacion/video" element={<VideoTutor />} />
                 <Route path="curso/:courseId/semana/:semanaId/evaluacion/adaptativa" element={<AdaptivePractice />} />
                 <Route path="mapa-conocimiento" element={<KnowledgeMap />} />
                 <Route path="historial" element={<HistoryPage />} />
+                <Route path="tienda" element={<Tienda />} />
+                <Route path="perfil/:perfilId" element={<PerfilJugador />} />
+                <Route path="en-vivo" element={<ClaseEnVivoAlumno />} />
                 <Route path="tour/practica" element={<PracticaDemo />} />
               </Route>
             </Route>
@@ -116,6 +130,7 @@ const App = () => (
                 <Route path="seguimiento" element={<TeacherSeguimiento />} />
                 <Route path="validacion-juez" element={<ValidacionJuez />} />
                 <Route path="curso/:courseId/alumnos" element={<CourseStudentsManager />} />
+                <Route path="en-vivo/:codigo" element={<ClaseEnVivoDocente />} />
               </Route>
             </Route>
 
@@ -153,6 +168,7 @@ const App = () => (
       </BrowserRouter>
     </TooltipProvider>
     </QueryClientProvider>
+    </ModoAhorroProvider>
   </ThemeProvider>
 );
 

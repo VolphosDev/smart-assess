@@ -1,3 +1,4 @@
+import { modoAhorroActivo } from "./modoAhorro";
 import { esMaterialDemo, urlMaterialDemo } from "@/lib/tourDemo";
 
 /**
@@ -124,10 +125,11 @@ export async function obtenerMaterial(id: string, onProgreso?: Oyente): Promise<
  * botón de leer: entre esa intención y el clic suelen pasar 200-400 ms que ya cuentan.
  * No precarga con "ahorro de datos" activado: en un plan móvil prepago eso es dinero.
  */
+// En modo ahorro no se adelantan descargas: ver lib/modoAhorro.
 export function precargarMaterial(id?: string | null, nombreArchivo?: string) {
     if (!id || cache.has(id) || enCurso.has(id)) return;
     const conexion = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
-    if (conexion?.saveData) return;
+    if (conexion?.saveData || modoAhorroActivo()) return;
     obtenerMaterial(id).catch(() => { /* el visor mostrará el error si de verdad se abre */ });
     if (nombreArchivo && /\.docx?$/i.test(nombreArchivo)) {
         import("mammoth").catch(() => {});

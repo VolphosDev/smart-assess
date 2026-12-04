@@ -1,5 +1,6 @@
 import { NavLink, Outlet, Link, useNavigate } from "react-router-dom";
 import { Home, LogOut, Sparkles, ShieldCheck, Activity } from "lucide-react";
+import { SelectorAhorro } from "@/components/SelectorAhorro";
 import { SelectorTema } from "./SelectorTema";
 import { cn } from "@/lib/utils";
 import { UserAvatar } from "@/lib/icon-mapper";
@@ -63,6 +64,7 @@ export default function TeacherLayout() {
                 manera de cambiarlo. La preferencia se guarda en la misma clave, de modo
                 que elegirla aqui vale tambien para el resto de vistas. */}
             <SelectorTema />
+            <SelectorAhorro />
             <button
               type="button"
               onClick={() => {

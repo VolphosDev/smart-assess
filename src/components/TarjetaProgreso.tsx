@@ -97,7 +97,7 @@ export default function TarjetaProgreso({ usuarioId }: { usuarioId: number | str
                     <Target className="w-4 h-4 mx-auto text-emerald-600 mb-1" />
                     <div className="font-display font-bold">{p.conceptosDominados}</div>
                     <div className="text-[10px] text-muted-foreground uppercase tracking-wider">
-                        temas dominados
+                        temas logrados
                     </div>
                 </div>
                 {/*

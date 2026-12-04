@@ -13,13 +13,35 @@ import {
 export interface TemaConocimiento {
     concepto: string;
     nivelBloom: string | null;
+    /** Conocer, Aplicar o Razonar (dominios de TIMSS). */
+    dominio?: string | null;
     probabilidadDominio: number;
     intensidadCalor: number;
     observaciones: number;
     confiable: boolean;
     observacionesMinimas?: number;
     nivel: "DOMINADO" | "EN_PROGRESO" | "DEBIL" | "DATOS_INSUFICIENTES";
+    /** Nivel de logro con evidencia (ver NivelDeLogro en el backend). */
+    logro?: "SIN_DATOS" | "INICIO" | "PROCESO" | "PARA_REPASAR" | "ESPERADO" | "DESTACADO";
+    diasConEvidencia?: number;
     actualizadoEn: string | null;
+}
+
+/** El color sale de `nivel`; las palabras, del logro, que dice cuánto se demostró. */
+export const TEXTO_LOGRO: Record<string, string> = {
+    SIN_DATOS: "Aún reuniendo datos",
+    INICIO: "En inicio",
+    PROCESO: "En proceso",
+    PARA_REPASAR: "Para repasar",
+    ESPERADO: "Logro esperado",
+    DESTACADO: "Logro destacado",
+};
+
+export function evidenciaDe(t: TemaConocimiento): string {
+    const partes = [`${t.observaciones} ${t.observaciones === 1 ? "respuesta" : "respuestas"}`];
+    if (t.dominio || t.nivelBloom) partes.push(`nivel más alto: ${t.dominio ?? t.nivelBloom}`);
+    if (t.diasConEvidencia) partes.push(`${t.diasConEvidencia} ${t.diasConEvidencia === 1 ? "día" : "días"} con práctica`);
+    return `Basado en ${partes.join(" · ")}`;
 }
 
 export interface GrupoCursoConocimiento {
@@ -41,7 +63,7 @@ export interface GrupoCursoConocimiento {
  */
 const NIVEL_VISUAL = {
     DOMINADO: {
-        label: "Lo dominas",
+        label: "Logro esperado",
         icon: CheckCircle2,
         ring: "ring-emerald-400/40 dark:ring-emerald-500/30",
         text: "text-emerald-700 dark:text-emerald-300",
@@ -249,7 +271,7 @@ export default function ConceptHeatMap({ cursos }: { cursos: GrupoCursoConocimie
                                     return <Icon className={cn("w-5 h-5", NIVEL_VISUAL[seleccionado.tema.nivel].text)} />;
                                 })()}
                                 <span className={cn("text-xs font-black uppercase tracking-wider", NIVEL_VISUAL[seleccionado.tema.nivel].text)}>
-                                    {NIVEL_VISUAL[seleccionado.tema.nivel].label}
+                                    {(seleccionado.tema.logro && TEXTO_LOGRO[seleccionado.tema.logro]) || NIVEL_VISUAL[seleccionado.tema.nivel].label}
                                 </span>
                             </div>
                         </div>
@@ -278,15 +300,17 @@ export default function ConceptHeatMap({ cursos }: { cursos: GrupoCursoConocimie
                             <p className="mt-5 text-xs text-muted-foreground bg-muted/30 border border-border/50 rounded-lg px-3.5 py-2.5">
                                 Todavía respondiste pocas preguntas de este tema ({seleccionado.tema.observaciones}
                                 {seleccionado.tema.observaciones === 1 ? " vez" : " veces"}). Necesitamos un par más
-                                para calcular con confianza cuánto lo dominas.
+                                para estimar con confianza tu nivel de logro.
                             </p>
                         )}
 
                         <div className="grid grid-cols-2 gap-3 mt-5 pt-4 border-t border-border/50 text-xs">
                             <div className="space-y-0.5">
-                                <span className="text-muted-foreground font-semibold block">Nivel de Bloom</span>
+                                <span className="text-muted-foreground font-semibold block">Nivel más alto practicado</span>
                                 <span className="font-bold text-foreground">
-                                    {seleccionado.tema.nivelBloom
+                                    {seleccionado.tema.dominio
+                                        ? seleccionado.tema.dominio
+                                        : seleccionado.tema.nivelBloom
                                         ? (BLOOM_LABEL[seleccionado.tema.nivelBloom] ?? seleccionado.tema.nivelBloom)
                                         : "Sin registrar"}
                                 </span>
@@ -296,6 +320,7 @@ export default function ConceptHeatMap({ cursos }: { cursos: GrupoCursoConocimie
                                 <span className="font-bold text-foreground">{seleccionado.tema.observaciones}</span>
                             </div>
                         </div>
+                        <p className="mt-3 text-[11px] text-muted-foreground">{evidenciaDe(seleccionado.tema)}. El logro esperado pide acertar preguntas de nivel Aplicar o más en al menos dos días.</p>
                     </motion.div>
                 )}
             </AnimatePresence>

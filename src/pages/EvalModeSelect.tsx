@@ -47,8 +47,15 @@ const SHOW_TESTING_TOOLS =
     // ANTES DEL ESTUDIO CON ALUMNOS hay que devolverlo a la linea comentada de abajo. Con
     // `true`, cualquier alumno abre el menu y se salta el bloqueo de examenes y las practicas
     // obligatorias; los datos que salgan de ahi no sirven para sustentar nada.
-    true;
+    import.meta.env.DEV || import.meta.env.VITE_TESTING_TOOLS === "true";
     // import.meta.env.DEV || import.meta.env.VITE_TESTING_TOOLS === "true";
+
+/**
+ * Detección de errores apagada por ahora (03/12/2026): fue el tipo con más fallas en las corridas
+ * del banco y el backend tampoco la genera (app.tipos.deteccion-errores). Se vuelve a mostrar
+ * compilando con VITE_DETECCION_ERRORES=true y encendiendo DETECCION_ERRORES en el backend.
+ */
+const DETECCION_ERRORES_ACTIVA = import.meta.env.VITE_DETECCION_ERRORES === "true";
 
 const evalModes = [
     {
@@ -121,7 +128,7 @@ const evalModes = [
         duration: "5–10 min",
         disabled: false,
     },
-];
+].filter((m) => m.id !== "DETECCION_ERRORES" || DETECCION_ERRORES_ACTIVA);
 
 /**
  * ¿Recomienda el comité este formato?
@@ -349,7 +356,7 @@ export default function EvalModeSelect() {
         const isBlockedByOtherUnfinished = !ignorarBloqueo && unfinishedMode !== null && !isUnfinished;
         const isRecommended = isModeRecommended(m.id, recommendations, modosRecomendados);
         // Solo se exige la evaluacion de ubicacion inicial. Una vez hecha, TODOS los modos
-        // quedan disponibles: los recomendados se destacan y dan puntos extra, pero no se
+        // quedan disponibles: los recomendados se destacan, pero no se
         // bloquea ninguno.
         //
         // Por que se quito el bloqueo: la motivacion intrinseca se sostiene sobre la
@@ -405,7 +412,7 @@ const isUnfinished = m.id === unfinishedMode;
                                         /* Se destaca como incentivo, no como restricción: no estar
                                            recomendada ya no bloquea la tarjeta, solo deja de sumar. */
                                         <div className="absolute top-3 right-3 bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full">
-                                            ✨ Recomendada · +puntos
+                                            ✨ Recomendada
                                         </div>
                                     ) : null}
 
@@ -716,7 +723,7 @@ const isUnfinished = m.id === unfinishedMode;
                 siempre oscuro, así que `text-muted-foreground` — que sigue al tema claro/oscuro
                 del sistema — se volvería ilegible en modo claro.
             */}
-            <section data-guide="semana-hero" className="relative overflow-hidden rounded-2xl p-6 sm:p-8" style={fondoCabeceraCurso(cursoActual?.color, bannerSemana)}>
+            <section data-guide="semana-hero" className="pieza relative overflow-hidden rounded-[1.75rem] p-6 sm:p-8" style={fondoCabeceraCurso(cursoActual?.color, bannerSemana)}>
                 <div className="absolute -right-8 -top-10 opacity-[0.12] pointer-events-none select-none md:hidden">
                     <BookOpen className="w-48 h-48" />
                 </div>

@@ -9,7 +9,12 @@ import { toast } from "sonner";
 import React, { useCallback, useRef, useState } from "react";
 import ProgresoIngestaBarra from "@/components/ProgresoIngestaBarra";
 import CuracionTemas from "@/components/CuracionTemas";
+import RevisionHojas from "@/components/repaso/RevisionHojas";
+import RevisionPreparacion from "@/components/repaso/RevisionPreparacion";
 import BancoPreguntas from "@/components/BancoPreguntas";
+import BancoDeCharla from "@/components/BancoDeCharla";
+import { preparacionApi } from "@/services/preparacion";
+import LanzarClaseEnVivo from "@/components/teacher/LanzarClaseEnVivo";
 // 1. IMPORTAMOS EL NUEVO MODAL UNIVERSAL
 import { UniversalPreviewModal } from "@/components/UniversalPreviewModal";
 import {cn} from "@/lib/utils.ts";
@@ -27,6 +32,14 @@ export default function TeacherWeek() {
         queryFn: () => (esDemo ? Promise.resolve(semanaDocenteDemo(semanaId)) : semanasApi.get(semanaId)),
         enabled: !!semanaId,
     });
+    // Las preguntas que Aria preparó para las charlas también cuentan (comparte caché con BancoDeCharla).
+    const { data: bancoCharla } = useQuery({
+        queryKey: ["banco-charla", semanaId],
+        queryFn: () => preparacionApi.bancoDeCharla(semanaId),
+        enabled: !!semanaId && !esDemo,
+    });
+    const enBanco = bancoCharla?.preguntas.length ?? 0;
+    const totalPreguntas = (semana?.totalPreguntas ?? 0) + enBanco;
 
     const { data: intentos = [], isLoading: loadingIntentos } = useQuery({
         queryKey: ["semana-intentos", semanaId],
@@ -356,9 +369,11 @@ export default function TeacherWeek() {
                     {semana?.nombreTema && (
                         <span className="font-semibold">{semana.numSem} · </span>
                     )}
-                    {semana?.totalPreguntas ?? 0} preguntas generadas · {materiales.length} archivo(s)
+                    {totalPreguntas} preguntas generadas · {materiales.length} archivo(s)
                 </p>
             </motion.div>
+
+            <LanzarClaseEnVivo semanaId={semanaId} mongoId={materiales[0]?.mongoId} deshabilitado={esDemo} />
 
             {/* Zona Archivos Múltiples */}
             <motion.section
@@ -499,16 +514,40 @@ export default function TeacherWeek() {
                     </div>
                     <div>
                         <h3 className="font-display font-bold text-lg">
-                            {semana?.totalPreguntas ?? 0} preguntas generadas
+                            {totalPreguntas} preguntas generadas
                         </h3>
                         <p className="text-sm text-muted-foreground">
-                            {materiales.length > 0
-                                ? "Las preguntas se generarán a partir del material cargado al evaluar."
+                            {enBanco > 0
+                                ? `${enBanco} listas para las charlas, preparadas y revisadas por Aria con tu material. Están abajo, en «Banco de preguntas».`
+                                : materiales.length > 0
+                                ? "Aria prepara las preguntas de la charla a partir del material; tarda unos minutos."
                                 : "Sube material para habilitar las evaluaciones de esta semana."}
                         </p>
                     </div>
                 </div>
             </motion.section>
+
+            {/* Hojas de repaso que Aria escribe por tema y grado; el docente las aprueba o corrige. */}
+            {!esDemo && materiales.length > 0 && (
+                <motion.section
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.22 }}
+                    className="bg-card border border-border rounded-xl p-6 shadow-soft"
+                >
+                    <RevisionHojas semanaId={semanaId} />
+                </motion.section>
+            )}
+            {!esDemo && materiales.length > 0 && (
+                <motion.section
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.21 }}
+                    className="bg-card border border-border rounded-xl p-6 shadow-soft"
+                >
+                    <RevisionPreparacion semanaId={semanaId} />
+                </motion.section>
+            )}
 
             {/* Banco de preguntas: lo que la IA generó, auditable por el docente. */}
             <motion.section
@@ -521,11 +560,20 @@ export default function TeacherWeek() {
                 <div>
                     <h2 className="font-display font-bold text-xl">Banco de preguntas</h2>
                     <p className="text-xs text-muted-foreground mt-0.5">
-                        Cada reactivo que generó la IA para esta semana, con su nivel de Bloom, la
-                        respuesta usada para calificar y lo que contestó cada alumno.
+                        Las preguntas que Aria preparó y revisó para las charlas de esta semana, tal como las verá el alumno.
                     </p>
                 </div>
-                <BancoPreguntas semanaId={semanaId} />
+                {semanaId && !esDemo && <BancoDeCharla semanaId={semanaId} />}
+                <div className="pt-4 border-t border-border space-y-3">
+                    <div>
+                        <h3 className="font-display font-bold text-base">Evaluaciones generadas a pedido</h3>
+                        <p className="text-xs text-muted-foreground mt-0.5">
+                            Las preguntas de las prácticas que pidieron los alumnos, con su nivel de Bloom, la
+                            respuesta usada para calificar y lo que contestó cada alumno.
+                        </p>
+                    </div>
+                    <BancoPreguntas semanaId={semanaId} />
+                </div>
             </motion.section>
 
             {/* Notas de Estudiantes */}

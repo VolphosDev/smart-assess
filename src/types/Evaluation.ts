@@ -3,6 +3,8 @@ export interface Question {
     opciones_o_respuesta: string[] | string;
     justificacion_pregunta: string;
     respuesta_correcta?: string;
+    /** Fragmento del material (caso, experimento, datos) que la pregunta necesita para entenderse. */
+    texto_base?: string;
     base64_imagen?: string;
     prompt_imagen?: string;
     /** Tema puntual que evalúa esta pregunta (ver PromptTemplateService.UNIVERSAL_SCHEMA
@@ -18,6 +20,8 @@ export interface Question {
 }
 
 export interface EvaluationResponse {
+    /** Id de la ronda en el servidor; solo existe para alumnos. */
+    ronda_id?: string;
     preguntas: Question[];
     tipo_pregunta: string;
     nivel_bloom: string;
