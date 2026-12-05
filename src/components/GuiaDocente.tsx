@@ -46,7 +46,7 @@ interface Seccion {
 const SECCIONES: Seccion[] = [
   { id: "cursos", titulo: "Panel de cursos", resumen: "Navegación y creación de cursos", icono: LayoutGrid },
   { id: "curso", titulo: "Organización de un curso", resumen: "Semanas, visibilidad y matrícula", icono: FolderKanban },
-  { id: "semana", titulo: "Material y banco de preguntas", resumen: "Carga, temas detectados, reactivos y notas", icono: BookOpenCheck },
+  { id: "semana", titulo: "Material y banco de preguntas", resumen: "Carga, mapa conceptual, revisión del banco y notas", icono: BookOpenCheck },
   { id: "seguimiento", titulo: "Panel de seguimiento", resumen: "Evolución del grupo y alerta temprana", icono: Activity },
   { id: "validacion", titulo: "Validación del calificador", resumen: "Calificación a ciegas del juez de IA", icono: ShieldCheck },
 ];
@@ -133,6 +133,24 @@ const PASOS: Paso[] = [
   { id: "notas", seccion: "semana", objetivo: '[data-guide="docente-notas"]',
     titulo: "Notas de avance",
     texto: "El historial de intentos de la semana por alumno. El botón de la derecha exporta las notas a un archivo CSV para su registro." },
+  { id: "mapa", seccion: "semana", objetivo: '[data-guide="docente-mapa"]', opcional: true,
+    titulo: "Mapa conceptual",
+    texto: "Aria lee el material y arma un mapa con los conceptos y sus relaciones. De él salen la clase y las preguntas. Al pasar el cursor por un concepto aparece su definición." },
+  { id: "pizarra", seccion: "semana", objetivo: '[data-guide="docente-pizarra"]', opcional: true,
+    titulo: "Editar el mapa en la pizarra",
+    texto: "Abre una pizarra donde puede mover los conceptos, renombrarlos, corregir su definición e importancia (esencial, de apoyo o accesorio) y añadir conceptos propios, que quedan marcados como «Añadido por ti». Para unir conceptos, tire del punto morado; también puede borrar flechas. Nada se guarda hasta «Guardar cambios». Lo guardado es lo que ve el alumno, y Aria vuelve a escribir la clase." },
+  { id: "contradiccion", seccion: "semana", objetivo: '[data-guide="docente-contradiccion"]', opcional: true,
+    titulo: "Contradicciones del material",
+    texto: "Si el material se contradice, por ejemplo una tabla y el texto, Aria avisa. Elija qué enseñar; usted puede cambiarlo o corregir el texto con «Corregir». Al cambiarlo se rehacen el banco, la clase y las hojas." },
+  { id: "banco-charla", seccion: "semana", objetivo: '[data-guide="docente-banco-charla"]', opcional: true,
+    titulo: "Banco de la charla con Aria",
+    texto: "Las preguntas que Aria preparó llegan a los alumnos solo cuando usted las aprueba. Puede editarlas, pero los cambios quedan como borrador hasta que los apruebe, o rechazarlas." },
+  { id: "aprobar-todo", seccion: "semana", objetivo: '[data-guide="docente-aprobar-todo"]', opcional: true,
+    titulo: "Aprobar todo",
+    texto: "Aprueba de una vez las preguntas pendientes y los cambios guardados." },
+  { id: "reponer", seccion: "semana", objetivo: '[data-guide="docente-reponer"]', opcional: true,
+    titulo: "Reponer preguntas",
+    texto: "Si rechazó varias y un tipo de pregunta quedó con pocas, Aria genera solo las que faltan. Las nuevas también esperan su aprobación." },
 
   // ── Panel de seguimiento ────────────────────────────────────────────────
   { id: "seg-analiticas", seccion: "seguimiento", ruta: "/docente/seguimiento", objetivo: '[data-guide="docente-analiticas"]',

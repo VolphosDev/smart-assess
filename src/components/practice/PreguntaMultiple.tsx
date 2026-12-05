@@ -39,7 +39,7 @@ export function PreguntaMultiple({
         const letter = hasLetterPrefix ? op.trim().charAt(0) : String.fromCharCode(65 + i);
         const cleanText = hasLetterPrefix ? op.replace(/^[A-D]\)\s*/, "") : op;
 
-        // Cada alternativa tiene su color de ficha, como en la clase en vivo.
+        // Cada alternativa tiene su propio color de ficha.
         const colorFicha = ["var(--j-indigo)", "var(--j-fuego)", "var(--j-oro)", "#14B8A6"][i % 4];
         const textoFicha = i % 4 === 2 ? "var(--j-tinta)" : "#fff";
 

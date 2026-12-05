@@ -2,7 +2,7 @@ import { useContext, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { motion, useReducedMotion } from "framer-motion";
-import { ArrowLeft, BookOpen, Check, Lock, Swords } from "lucide-react";
+import { ArrowLeft, BookOpen, Check, CheckCircle2, Image as ImageIcon, ListChecks, Lock, Mic, PenLine, Swords, Video } from "lucide-react";
 import { AriaSvg } from "@/components/Aria";
 import { Escenario, SombraDeAria } from "@/components/charla/Escenario";
 import { UniversalPreviewModal } from "@/components/UniversalPreviewModal";
@@ -10,7 +10,7 @@ import { RepasoConAria } from "@/components/repaso/RepasoConAria";
 import { useEvalModeSelect } from "@/hooks/useEvalModeSelect";
 import { VarianteAriaContext } from "@/lib/ariaAccesorios";
 import { precargarMaterial } from "@/lib/cacheMateriales";
-import { charlaApi, estiloDe, type ConceptoSemana } from "@/services/charla";
+import { charlaApi, estiloDe, type ConceptoSemana, type TipoElegible } from "@/services/charla";
 import { cn } from "@/lib/utils";
 import EvalModeSelect from "./EvalModeSelect";
 
@@ -19,6 +19,13 @@ const ESTADOS: Record<ConceptoSemana["estado"], { texto: string; color: string }
     EN_CAMINO: { texto: "En camino", color: "var(--j-fuego)" },
     CASI: { texto: "Casi", color: "var(--j-oro)" },
     DOMINADO: { texto: "Dominado", color: "#22C55E" },
+};
+
+/** Formatos que el alumno puede elegir; las preguntas salen del banco revisado de la semana. */
+const TIPOS: Record<TipoElegible, { texto: string; icono: typeof ListChecks }> = {
+    OPCION_MULTIPLE: { texto: "Opción múltiple", icono: ListChecks },
+    VERDADERO_FALSO: { texto: "Verdadero o falso", icono: CheckCircle2 },
+    ABIERTA: { texto: "Pregunta abierta", icono: PenLine },
 };
 
 /** Entrada a la semana: la protagonista es la charla, sin menú de formatos ni prueba previa. */
@@ -56,6 +63,10 @@ export default function SemanaAria() {
     const titulo = semana?.nombreTema || semana?.numSem || "Esta semana";
     const destino = (extra = "") => `/app/curso/${courseId}/semana/${semanaId}/charla?mongoId=${encodeURIComponent(mongoId)}&e=${estilo}${extra}`;
     const primeraVez = (estado?.charlas ?? 0) === 0;
+    // Modos que se generan en el momento (avatar, video y preguntas con imágenes); usan las mismas rutas de antes.
+    const temaModos = semana?.nombreTema
+        || materiales.map((m) => (m.nombreArchivo || "").replace(/\.[^/.]+$/, "").replace(/[-_]/g, " ").trim()).join(", ");
+    const modoHref = (modo: string) => `/app/curso/${courseId}/semana/${semanaId}/evaluacion/${modo}?${modo === "VISUAL_QUIZ" ? "cantidad=5&" : ""}mongoId=${encodeURIComponent(mongoId)}&tema=${encodeURIComponent(temaModos)}`;
     const saludo = primaria
         ? primeraVez ? "¡Hola! ¿Jugamos a descubrir este tema?" : "¡Volviste! Sigamos un ratito."
         : sobrio
@@ -115,6 +126,52 @@ export default function SemanaAria() {
                     </div>
                 </div>
             </Escenario>
+            )}
+
+            {mongoId && (estado?.tiposBanco ?? []).length > 0 && (
+                <section className={tarjeta}>
+                    <h2 className={tituloTarjeta}>{primaria ? "Elige cómo jugar" : "Practica por tipo de pregunta"}</h2>
+                    <p className="mt-1 text-muted-foreground">Aria te hace preguntas de un solo tipo, preparadas con el material de tu profe.</p>
+                    <div className="mt-3 grid sm:grid-cols-3 gap-3">
+                        {estado!.tiposBanco!.map((t) => {
+                            const { texto, icono: Icono } = TIPOS[t];
+                            if (estado?.tiposCompletos?.includes(t)) {
+                                return (
+                                    <div key={t} title="Ya respondiste todas las de este tipo esta semana"
+                                        className="pieza rounded-2xl min-h-[56px] px-4 flex flex-col items-center justify-center bg-[#DCFCE7] text-[#14532D] font-juego font-extrabold text-center leading-tight">
+                                        <span className="flex items-center gap-2 text-lg"><Check className="w-5 h-5 shrink-0" /> {texto}</span>
+                                        <span className="text-xs font-bold">Completo: ya las respondiste todas</span>
+                                    </div>
+                                );
+                            }
+                            return (
+                                <Link key={t} to={destino(`&tipo=${t}${reto ? "&reto=1" : ""}`)}
+                                    className="boton-juego min-h-[56px] px-4 flex items-center justify-center gap-2 bg-card font-juego text-lg font-extrabold">
+                                    <Icono className="w-5 h-5 shrink-0" /> {texto}
+                                </Link>
+                            );
+                        })}
+                    </div>
+                </section>
+            )}
+
+            {mongoId && (
+                <section className={tarjeta}>
+                    <h2 className={tituloTarjeta}>Más formas de practicar</h2>
+                    <p className="mt-1 text-muted-foreground">Aria prepara cada una en el momento con el material de tu profe; puede tardar un poco.</p>
+                    <div className="mt-3 grid sm:grid-cols-3 gap-3">
+                        {[
+                            { modo: "avatar", texto: "Hablar con Aria en voz alta", icono: Mic },
+                            { modo: "video", texto: "Video explicativo", icono: Video },
+                            { modo: "VISUAL_QUIZ", texto: "Preguntas con imágenes", icono: ImageIcon },
+                        ].map(({ modo, texto, icono: Icono }) => (
+                            <Link key={modo} to={modoHref(modo)}
+                                className="boton-juego min-h-[56px] px-4 flex items-center justify-center gap-2 bg-card font-juego text-lg font-extrabold text-center">
+                                <Icono className="w-5 h-5 shrink-0" /> {texto}
+                            </Link>
+                        ))}
+                    </div>
+                </section>
             )}
 
             {mongoId && <RepasoConAria semanaId={semanaId} primaria={primaria} sobrio={sobrio} claseHref={`/app/curso/${courseId}/semana/${semanaId}/clase`} />}

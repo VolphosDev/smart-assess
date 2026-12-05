@@ -1,14 +1,14 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, Check, EyeOff, ImageOff, RefreshCw, Trash2 } from "lucide-react";
+import { AlertTriangle, Check, CheckCircle2, ChevronDown, EyeOff, ImageOff, Pencil, PenLine, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { preparacionApi, type Contradiccion, type Importancia, type MapaConceptual } from "@/services/preparacion";
 import { MapaVista } from "./MapaVista";
+import PizarraMapa, { type EdicionMapa } from "./PizarraMapa";
 import { ImagenProtegida } from "./ImagenProtegida";
 
-const NOMBRE_IMPORTANCIA: Record<Importancia, string> = { ESENCIAL: "Esencial", APOYO: "De apoyo", ACCESORIO: "Accesorio" };
 const ESTADO_MAPA: Record<string, string> = { PUBLICADO: "Publicado", BORRADOR: "Por revisar", APROBADO: "Aprobado por ti", OCULTO: "Oculto" };
 
 /**
@@ -16,10 +16,93 @@ const ESTADO_MAPA: Record<string, string> = { PUBLICADO: "Publicado", BORRADOR: 
  * banco y la clase, y la clase con sus ilustraciones. Ninguna ilustración llega al alumno sin su
  * aprobación.
  */
+/** «Aria enseña: …», con la opción de que el docente lo corrija con sus palabras. */
+function VersionEditable({ c, guardar }: { c: Contradiccion; guardar: (texto: string) => void }) {
+    const [editando, setEditando] = useState(false);
+    const [texto, setTexto] = useState(c.versionCorrecta ?? "");
+    if (!editando) {
+        return (
+            <p>
+                {c.notaDelDocente ? "Nota del docente: " : "Aria enseña: "}<b>{c.versionCorrecta}</b>{" "}
+                <span className="text-muted-foreground">{c.notaDelDocente ? "(lo escribiste tú)" : c.decididoPorDocente ? "(lo elegiste tú)" : "(lo decidió Aria; ya está en uso)"}</span>{" "}
+                <button type="button" className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+                    onClick={() => { setTexto(c.versionCorrecta ?? ""); setEditando(true); }}>
+                    <Pencil className="w-3 h-3" /> Corregir
+                </button>
+            </p>
+        );
+    }
+    return (
+        <div className="space-y-1.5">
+            <span className="text-xs text-muted-foreground">Escribe lo que Aria debe enseñar sobre este punto:</span>
+            <textarea value={texto} onChange={(e) => setTexto(e.target.value)} rows={3} maxLength={500} autoFocus
+                className="w-full rounded-md border border-border bg-background px-2.5 py-1.5 text-sm leading-snug" />
+            <div className="flex gap-2">
+                <Button size="sm" disabled={!texto.trim() || texto.trim() === c.versionCorrecta} onClick={() => { guardar(texto.trim()); setEditando(false); }}>Guardar</Button>
+                <Button size="sm" variant="ghost" onClick={() => setEditando(false)}>Cancelar</Button>
+            </div>
+        </div>
+    );
+}
+
+/**
+ * Aviso de una contradicción del material. Mientras Aria la decidió sola, se muestra abierto; cuando
+ * el docente ya eligió o escribió qué enseñar, queda plegado en una línea que se puede volver a abrir.
+ */
+function AvisoContradiccion({ c, guia, decidir, corregir }: {
+    c: Contradiccion; guia?: string;
+    decidir: (v: Contradiccion["seEnsena"]) => void; corregir: (texto: string) => void;
+}) {
+    const [abierto, setAbierto] = useState(!c.decididoPorDocente);
+    // Al guardar una decisión, el aviso se pliega solo.
+    useEffect(() => { if (c.decididoPorDocente) setAbierto(false); }, [c.decididoPorDocente, c.seEnsena, c.versionCorrecta]);
+    if (!abierto) {
+        return (
+            <div data-guide={guia} className="text-sm rounded-md border border-emerald-300 bg-emerald-50 dark:bg-emerald-950/30 dark:border-emerald-800 px-3 py-2 flex items-start gap-2">
+                <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0 text-emerald-600" />
+                <p className="flex-1 min-w-0">
+                    <span className="font-medium">Contradicción resuelta: «{c.tema}».</span>{" "}
+                    {c.seEnsena === "NO_EVALUAR"
+                        ? <span className="text-muted-foreground">Aria no pregunta ni afirma nada sobre este punto.</span>
+                        : <><span className="text-muted-foreground">{c.notaDelDocente ? "Nota del docente:" : "Se enseña:"}</span> {c.versionCorrecta}</>}
+                </p>
+                <button type="button" onClick={() => setAbierto(true)}
+                    className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline shrink-0">
+                    Ver o cambiar <ChevronDown className="w-3 h-3" />
+                </button>
+            </div>
+        );
+    }
+    return (
+        <div data-guide={guia} className="text-sm rounded-md border border-amber-300 bg-amber-50 dark:bg-amber-950/40 dark:border-amber-800 p-3 space-y-1.5">
+            <p className="font-semibold flex items-center gap-2"><AlertTriangle className="w-4 h-4 shrink-0" /> Tu material se contradice en «{c.tema}»</p>
+            <p><span className="text-muted-foreground">Los datos muestran:</span> {c.loQueMuestranLosDatos}</p>
+            <p><span className="text-muted-foreground">El texto afirma:</span> {c.loQueAfirmaElTexto}</p>
+            {c.seEnsena === "NO_EVALUAR"
+                ? <p>Aria no pregunta ni afirma nada sobre este punto. <span className="text-muted-foreground">{c.decididoPorDocente ? "(lo elegiste tú)" : "(lo decidió Aria; ya está en uso)"}</span></p>
+                : <VersionEditable c={c} guardar={corregir} />}
+            <label className="flex flex-wrap items-center gap-2 text-xs">
+                <span>¿Prefieres otra cosa?</span>
+                <select aria-label={`Qué enseñar sobre ${c.tema}`} value={c.seEnsena}
+                    className="text-sm rounded-md border border-border bg-background px-2 py-1"
+                    onChange={(e) => decidir(e.target.value as Contradiccion["seEnsena"])}>
+                    <option value="DATOS">Seguir los datos</option>
+                    <option value="TEXTO">Seguir el texto</option>
+                    <option value="NO_EVALUAR">No evaluar este punto</option>
+                </select>
+                <span className="text-muted-foreground">Si lo cambias, Aria rehace el banco, la clase y las hojas en segundo plano.</span>
+            </label>
+            {c.decididoPorDocente && (
+                <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => setAbierto(false)}>Dejarlo así</Button>
+            )}
+        </div>
+    );
+}
+
 export default function RevisionPreparacion({ semanaId }: { semanaId: string }) {
     const qc = useQueryClient();
     const { toast } = useToast();
-    const [ver, setVer] = useState<"lista" | "dibujo">("dibujo");
+    const [pizarra, setPizarra] = useState<number | null>(null);
     const { data: mapas = [] } = useQuery({ queryKey: ["mapas", semanaId, "docente"], queryFn: () => preparacionApi.mapas(semanaId), enabled: !!semanaId });
     const { data: revision } = useQuery({ queryKey: ["clases", semanaId, "docente"], queryFn: () => preparacionApi.revisionClases(semanaId), enabled: !!semanaId });
     const refrescar = () => {
@@ -27,11 +110,21 @@ export default function RevisionPreparacion({ semanaId }: { semanaId: string }) 
         qc.invalidateQueries({ queryKey: ["clases", semanaId, "docente"] });
     };
     const avisar = (r: { mensaje?: string }) => { if (r?.mensaje) toast({ title: r.mensaje }); setTimeout(refrescar, 1500); };
-    const fallo = () => toast({ title: "No se pudo guardar el cambio", variant: "destructive" });
+    const fallo = (e?: unknown) => {
+        const m = e instanceof Error ? e.message : "";
+        let detalle = "";
+        try { detalle = JSON.parse(m.slice(m.indexOf("{"))).error ?? ""; } catch { /* sin detalle */ }
+        toast({ title: "No se pudo guardar el cambio", description: detalle || undefined, variant: "destructive" });
+    };
 
     const revisarMapa = useMutation({
-        mutationFn: (v: { id: number; importancias?: Record<string, Importancia>; quitar?: string[]; estado?: string; decisiones?: Record<string, Contradiccion["seEnsena"]> }) => preparacionApi.revisarMapa(v.id, v),
+        mutationFn: (v: { id: number; importancias?: Record<string, Importancia>; quitar?: string[]; estado?: string; decisiones?: Record<string, Contradiccion["seEnsena"]>; versiones?: Record<string, string> }) => preparacionApi.revisarMapa(v.id, v),
         onSuccess: refrescar, onError: fallo,
+    });
+    const editarMapa = useMutation({
+        mutationFn: (v: { id: number } & EdicionMapa) => preparacionApi.revisarMapa(v.id, { nodos: v.nodos, relaciones: v.relaciones }),
+        onSuccess: () => { refrescar(); setPizarra(null); toast({ title: "Mapa guardado", description: "Aria vuelve a escribir la clase con tu versión." }); },
+        onError: fallo,
     });
     const regenerarMapa = useMutation({ mutationFn: (id: number) => preparacionApi.regenerarMapa(id), onSuccess: avisar, onError: fallo });
     const revisarClase = useMutation({ mutationFn: (v: { id: number; estado: string }) => preparacionApi.revisarClase(v.id, v.estado), onSuccess: refrescar, onError: fallo });
@@ -43,9 +136,9 @@ export default function RevisionPreparacion({ semanaId }: { semanaId: string }) 
 
     const Mapa = ({ m }: { m: MapaConceptual }) => {
         const nodos = m.contenido.nodos ?? [];
-        const sinRespaldo = nodos.filter((n) => !n.conEvidencia);
+        const sinRespaldo = nodos.filter((n) => !n.conEvidencia && !n.agregadoPorDocente);
         return (
-            <div className="rounded-lg border border-border p-4 space-y-3">
+            <div className="rounded-lg border border-border p-4 space-y-3" data-guide="docente-mapa">
                 <div className="flex flex-wrap items-center gap-2">
                     <span className="font-semibold">Mapa conceptual</span>
                     <Badge variant="secondary">{ESTADO_MAPA[m.estado] ?? m.estado}</Badge>
@@ -54,7 +147,7 @@ export default function RevisionPreparacion({ semanaId }: { semanaId: string }) 
                         {(m.contenido.preguntasDelMaterial ?? []).length > 0 && ` · ${m.contenido.preguntasDelMaterial!.length} preguntas propias del material detectadas`}
                     </span>
                     <div className="ml-auto flex gap-1">
-                        <Button size="sm" variant="ghost" onClick={() => setVer(ver === "dibujo" ? "lista" : "dibujo")}>{ver === "dibujo" ? "Ver lista" : "Ver dibujo"}</Button>
+                        <Button size="sm" variant="outline" data-guide="docente-pizarra" onClick={() => setPizarra(m.id)}><PenLine className="w-4 h-4 mr-1" /> Editar en la pizarra</Button>
                         {m.estado !== "APROBADO" && <Button size="sm" variant="ghost" onClick={() => revisarMapa.mutate({ id: m.id, estado: "APROBADO" })}><Check className="w-4 h-4 mr-1" /> Aprobar</Button>}
                         <Button size="sm" variant="ghost" onClick={() => regenerarMapa.mutate(m.id)}><RefreshCw className="w-4 h-4 mr-1" /> Rehacer</Button>
                     </div>
@@ -65,47 +158,15 @@ export default function RevisionPreparacion({ semanaId }: { semanaId: string }) 
                         La cita de estos conceptos no aparece en tu material; podrían ser inventados: {sinRespaldo.map((n) => n.nombre).join(", ")}.
                     </p>
                 )}
-                {(m.contenido.contradicciones ?? []).map((c) => (
-                    <div key={c.tema} className="text-sm rounded-md border border-amber-300 bg-amber-50 dark:bg-amber-950/40 dark:border-amber-800 p-3 space-y-1.5">
-                        <p className="font-semibold flex items-center gap-2"><AlertTriangle className="w-4 h-4 shrink-0" /> Tu material se contradice en «{c.tema}»</p>
-                        <p><span className="text-muted-foreground">Los datos muestran:</span> {c.loQueMuestranLosDatos}</p>
-                        <p><span className="text-muted-foreground">El texto afirma:</span> {c.loQueAfirmaElTexto}</p>
-                        <p>
-                            {c.seEnsena === "NO_EVALUAR"
-                                ? "Aria no pregunta ni afirma nada sobre este punto."
-                                : <>Aria enseña: <b>{c.versionCorrecta}</b></>}
-                            {" "}<span className="text-muted-foreground">{c.decididoPorDocente ? "(lo elegiste tú)" : "(lo decidió Aria; ya está en uso)"}</span>
-                        </p>
-                        <label className="flex flex-wrap items-center gap-2 text-xs">
-                            <span>¿Prefieres otra cosa?</span>
-                            <select aria-label={`Qué enseñar sobre ${c.tema}`} value={c.seEnsena}
-                                className="text-sm rounded-md border border-border bg-background px-2 py-1"
-                                onChange={(e) => revisarMapa.mutate({ id: m.id, decisiones: { [c.tema]: e.target.value as Contradiccion["seEnsena"] } })}>
-                                <option value="DATOS">Seguir los datos</option>
-                                <option value="TEXTO">Seguir el texto</option>
-                                <option value="NO_EVALUAR">No evaluar este punto</option>
-                            </select>
-                            <span className="text-muted-foreground">Si lo cambias, Aria rehace el banco, la clase y las hojas en segundo plano.</span>
-                        </label>
-                    </div>
+                {(m.contenido.contradicciones ?? []).map((c, i) => (
+                    <AvisoContradiccion key={c.tema} c={c} guia={i === 0 ? "docente-contradiccion" : undefined}
+                        decidir={(v) => revisarMapa.mutate({ id: m.id, decisiones: { [c.tema]: v } })}
+                        corregir={(texto) => revisarMapa.mutate({ id: m.id, versiones: { [c.tema]: texto } })} />
                 ))}
-                {ver === "dibujo" ? (
-                    <div className="rounded-lg bg-muted/30 p-2"><MapaVista nodos={nodos} relaciones={m.contenido.relaciones ?? []} avisoOcultos /></div>
-                ) : (
-                    <ul className="divide-y divide-border p-0">
-                        {nodos.map((n) => (
-                            <li key={n.id} className="list-none py-2 flex flex-wrap items-center gap-2">
-                                <span className="font-medium">{n.nombre}</span>
-                                {!n.conEvidencia && <AlertTriangle className="w-4 h-4 text-amber-600" aria-label="Sin respaldo en el material" />}
-                                <span className="text-xs text-muted-foreground flex-1 min-w-[12rem]">{n.definicion}</span>
-                                <select aria-label={`Importancia de ${n.nombre}`} value={n.importancia} className="text-sm rounded-md border border-border bg-background px-2 py-1"
-                                    onChange={(e) => revisarMapa.mutate({ id: m.id, importancias: { [n.id]: e.target.value as Importancia } })}>
-                                    {(Object.keys(NOMBRE_IMPORTANCIA) as Importancia[]).map((k) => <option key={k} value={k}>{NOMBRE_IMPORTANCIA[k]}</option>)}
-                                </select>
-                                <Button size="sm" variant="ghost" aria-label={`Quitar ${n.nombre}`} onClick={() => revisarMapa.mutate({ id: m.id, quitar: [n.id] })}><Trash2 className="w-4 h-4" /></Button>
-                            </li>
-                        ))}
-                    </ul>
+                <div className="rounded-lg bg-muted/30 p-2"><MapaVista nodos={nodos} relaciones={m.contenido.relaciones ?? []} avisoOcultos /></div>
+                {pizarra === m.id && (
+                    <PizarraMapa nodos={nodos} relaciones={m.contenido.relaciones ?? []} guardando={editarMapa.isPending}
+                        onGuardar={(e) => editarMapa.mutate({ id: m.id, ...e })} onCerrar={() => setPizarra(null)} />
                 )}
                 <p className="text-xs text-muted-foreground">
                     Los esenciales siempre se evalúan; los de apoyo, a veces; los accesorios no, salvo que los marques como esenciales.

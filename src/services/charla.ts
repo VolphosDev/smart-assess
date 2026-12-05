@@ -43,10 +43,17 @@ export interface EstadoCharla {
     charlas: number;
     desafioDisponible: boolean;
     conceptos: ConceptoSemana[];
+    /** Tipos con preguntas suficientes en el banco de la semana para una charla de un solo tipo. */
+    tiposBanco?: TipoElegible[];
+    /** Tipos que el alumno ya respondió enteros esta semana: no se le repiten. */
+    tiposCompletos?: TipoElegible[];
 }
 
+export type TipoElegible = "OPCION_MULTIPLE" | "VERDADERO_FALSO" | "ABIERTA";
+
 export const charlaApi = {
-    iniciar: (mongoId: string, desafio: boolean) => apiClient.post<Charla>("/charla/iniciar", { mongoId, desafio }),
+    iniciar: (mongoId: string, desafio: boolean, tipo?: TipoElegible | null) =>
+        apiClient.post<Charla>("/charla/iniciar", tipo ? { mongoId, desafio, tipo } : { mongoId, desafio }),
     /** Pide al servidor que deje lista la próxima charla mientras el alumno mira su semana. */
     preparar: (mongoId: string) => apiClient.post<{ preparando: boolean }>("/charla/preparar", { mongoId }),
     estado: (mongoId: string) => apiClient.get<EstadoCharla>(`/charla/estado?mongoId=${encodeURIComponent(mongoId)}`),

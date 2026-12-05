@@ -11,7 +11,7 @@ import { diagramar, trazo } from "@/lib/diagramaMapa";
  * Los accesorios no se dibujan: distraen (detalles "seductores"). `actual` resalta el nodo que Aria
  * está explicando en la clase. Al pasar el cursor (o tocar) un concepto, se resaltan sus relaciones.
  */
-function partir(t: string) {
+export function partir(t: string) {
     const lineas: string[] = [];
     let linea = "";
     for (const w of t.split(" ")) {
@@ -30,7 +30,7 @@ export function MapaVista({ nodos, relaciones, actual, vistos = [], compacto = f
     actual?: string;
     vistos?: string[];
     compacto?: boolean;
-    /** Solo el docente tiene «Ver lista»: al alumno no se le menciona. */
+    /** Solo el docente tiene la pizarra: al alumno no se le menciona. */
     avisoOcultos?: boolean;
 }) {
     const [foco, setFoco] = useState<string | null>(null);
@@ -65,11 +65,23 @@ export function MapaVista({ nodos, relaciones, actual, vistos = [], compacto = f
             && (!foco || tocaFoco(o) === tocaFoco(e) || tocaFoco(o))) === i
         || (!!foco && tocaFoco(e));
 
+    // Nubecita con la definición del concepto enfocado (en vez de la nota gris del navegador).
+    const cajaFoco = foco ? cajas.find((c) => c.id === foco) : undefined;
+    const nodoFoco = cajaFoco ? porId.get(cajaFoco.id) : undefined;
+    const nube = cajaFoco && nodoFoco?.definicion ? (() => {
+        const x = (cajaFoco.x / ancho) * 100;
+        const arriba = cajaFoco.y - cajaFoco.alto / 2 > 110;
+        const y = ((arriba ? cajaFoco.y - cajaFoco.alto / 2 - 8 : cajaFoco.y + cajaFoco.alto / 2 + 8) / alto) * 100;
+        const dx = x < 22 ? "0%" : x > 78 ? "-100%" : "-50%";
+        return { x, y, arriba, dx, nodo: nodoFoco };
+    })() : null;
+
     return (
         <div className="w-full overflow-x-auto">
-            <svg viewBox={`0 0 ${ancho} ${alto}`} className="h-auto mx-auto block" role="img" aria-label="Mapa conceptual del tema"
+            <div className="relative mx-auto"
                 style={{ width: "100%", minWidth: ancho > 900 ? Math.min(ancho, 1400) * 0.75 : undefined, maxWidth: Math.max(ancho, 560) }}
                 onMouseLeave={() => setFoco(null)}>
+            <svg viewBox={`0 0 ${ancho} ${alto}`} className="h-auto block w-full" role="img" aria-label="Mapa conceptual del tema">
                 <defs>
                     <marker id="punta-mapa" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
                         <path d="M1 1.5L8.5 5L1 8.5" fill="none" stroke="#7C7891" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
@@ -114,7 +126,7 @@ export function MapaVista({ nodos, relaciones, actual, vistos = [], compacto = f
                     return (
                         <g key={c.id} opacity={apagado ? 0.3 : 1} style={{ cursor: "pointer", transition: "opacity .15s" }}
                             onMouseEnter={() => setFoco(c.id)} onClick={() => setFoco(foco === c.id ? null : c.id)}>
-                            <title>{n.definicion ? `${n.nombre}: ${n.definicion}` : n.nombre}</title>
+                            <desc>{n.definicion ? `${n.nombre}: ${n.definicion}` : n.nombre}</desc>
                             <rect x={c.x - c.ancho / 2} y={c.y - c.alto / 2} width={c.ancho} height={c.alto} rx={14}
                                 fill={fondo} stroke={esActual || foco === c.id ? "#2B2140" : esencial ? "#6E56E0" : "#B5B3C0"}
                                 strokeWidth={esActual || foco === c.id ? 2.6 : esencial ? 1.6 : 1.2} />
@@ -135,10 +147,21 @@ export function MapaVista({ nodos, relaciones, actual, vistos = [], compacto = f
                 )}
                 {conAviso && (
                     <text x={ancho / 2} y={alto - 12} textAnchor="middle" fill="#5B5670" style={{ fontSize: 12 }}>
-                        Se dibujan los {cajas.length} conceptos principales; los otros {ocultos} están en «Ver lista».
+                        Se dibujan los {cajas.length} conceptos principales; los otros {ocultos} están en «Editar en la pizarra».
                     </text>
                 )}
             </svg>
+            {nube && (
+                <div role="tooltip" className="pointer-events-none absolute z-10 w-64 max-w-[80vw] rounded-2xl border border-[#C9BEF5] bg-white px-3.5 py-2.5 text-left shadow-lg dark:bg-zinc-900 dark:border-violet-800"
+                    style={{ left: `${nube.x}%`, top: `${nube.y}%`, transform: `translate(${nube.dx}, ${nube.arriba ? "-100%" : "0"})`, animation: "nubeMapa .12s ease-out" }}>
+                    <p className="text-[13px] font-bold text-[#2B2140] dark:text-violet-100 leading-snug">{nube.nodo.nombre}</p>
+                    <p className="mt-0.5 text-[12.5px] text-[#55506A] dark:text-zinc-300 leading-snug">{nube.nodo.definicion}</p>
+                    <span aria-hidden className={`absolute h-3 w-3 rotate-45 border-[#C9BEF5] bg-white dark:bg-zinc-900 dark:border-violet-800 ${nube.arriba ? "-bottom-1.5 border-b border-r" : "-top-1.5 border-t border-l"}`}
+                        style={{ left: nube.dx === "0%" ? 18 : nube.dx === "-100%" ? "calc(100% - 30px)" : "calc(50% - 6px)" }} />
+                </div>
+            )}
+            <style>{"@keyframes nubeMapa{from{opacity:0}}"}</style>
+            </div>
         </div>
     );
 }

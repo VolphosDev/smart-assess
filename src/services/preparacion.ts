@@ -14,6 +14,11 @@ export interface NodoMapa {
     seccion?: string;
     conEvidencia?: boolean;
     marcadoPorDocente?: boolean;
+    /** Lo escribió el docente en la pizarra: no tiene cita del material. */
+    agregadoPorDocente?: boolean;
+    editadoPorDocente?: boolean;
+    /** Dónde lo dejó el docente en la pizarra. */
+    pos?: { x: number; y: number };
 }
 
 export interface RelacionMapa {
@@ -32,6 +37,8 @@ export interface Contradiccion {
     seEnsena: "DATOS" | "TEXTO" | "NO_EVALUAR";
     versionCorrecta?: string;
     decididoPorDocente?: boolean;
+    /** El docente escribió la versión con sus palabras: Aria la presenta como aclaración suya. */
+    notaDelDocente?: boolean;
 }
 
 export interface MapaConceptual {
@@ -95,11 +102,31 @@ export interface PreguntaDeCharla {
     respuesta?: string | null;
     justificacion?: string | null;
     entregas: number;
+    /** PENDIENTE: espera la revisión del docente y el alumno no la recibe. */
+    estado?: "PENDIENTE" | "APROBADA";
+    /** El docente la editó y aún no aprueba los cambios: el alumno ve la versión anterior. */
+    cambiosSinAprobar?: boolean;
+}
+
+/** Lo que el docente puede cambiar de una pregunta del banco; lo que no se envía queda igual. */
+export interface EdicionPreguntaBanco {
+    enunciado?: string;
+    textoBase?: string;
+    opciones?: string[];
+    respuesta?: string;
+    justificacion?: string;
 }
 
 export const preparacionApi = {
     mapas: (semanaId: string) => apiClient.get<MapaConceptual[]>(`/mapas/semana/${semanaId}`),
-    revisarMapa: (id: number, cambios: { importancias?: Record<string, Importancia>; quitar?: string[]; estado?: string; decisiones?: Record<string, Contradiccion["seEnsena"]> }) =>
+    revisarMapa: (id: number, cambios: {
+        importancias?: Record<string, Importancia>; quitar?: string[]; estado?: string; decisiones?: Record<string, Contradiccion["seEnsena"]>;
+        /** Edición completa desde la pizarra: reemplaza los conceptos y las flechas. */
+        nodos?: { id: string; nombre: string; definicion?: string; importancia: Importancia; pos?: { x: number; y: number } }[];
+        relaciones?: RelacionMapa[];
+        /** Lo que Aria enseña en cada contradicción, corregido por el docente (por tema). */
+        versiones?: Record<string, string>;
+    }) =>
         apiClient.put<MapaConceptual>(`/mapas/${id}`, cambios),
     regenerarMapa: (id: number) => apiClient.post<{ mensaje: string }>(`/mapas/${id}/regenerar`, {}),
 
@@ -107,6 +134,12 @@ export const preparacionApi = {
     revisionClases: (semanaId: string) =>
         apiClient.get<{ clases: ClaseAria[]; banco: Record<string, number> }>(`/clases/semana/${semanaId}/revision`),
     bancoDeCharla: (semanaId: string) => apiClient.get<{ preguntas: PreguntaDeCharla[] }>(`/clases/semana/${semanaId}/banco`),
+    editarPreguntaBanco: (id: number, cambios: EdicionPreguntaBanco) => apiClient.put<{ guardada: boolean }>(`/clases/banco/${id}`, cambios),
+    descartarCambiosBanco: (id: number) => apiClient.delete<{ descartados: boolean }>(`/clases/banco/${id}/borrador`),
+    aprobarPreguntaBanco: (id: number) => apiClient.post<{ aprobada: boolean }>(`/clases/banco/${id}/aprobar`, {}),
+    rechazarPreguntaBanco: (id: number) => apiClient.delete<{ rechazada: boolean }>(`/clases/banco/${id}`),
+    aprobarLoteBanco: (semanaId: string) => apiClient.post<{ aprobadas: number }>(`/clases/semana/${semanaId}/banco/aprobar`, {}),
+    reponerBanco: (semanaId: string) => apiClient.post<{ reponiendo: boolean }>(`/clases/semana/${semanaId}/banco/reponer`, {}),
     revisarClase: (id: number, estado: string) => apiClient.put<ClaseAria>(`/clases/${id}`, { estado }),
     revisarImagen: (id: number, estado: "APROBADA" | "RECHAZADA") => apiClient.put<{ estado: string }>(`/clases/imagen/${id}`, { estado }),
     otraImagen: (id: number) => apiClient.post<{ mensaje: string }>(`/clases/imagen/${id}/otra`, {}),

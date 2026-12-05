@@ -14,7 +14,6 @@ import RevisionPreparacion from "@/components/repaso/RevisionPreparacion";
 import BancoPreguntas from "@/components/BancoPreguntas";
 import BancoDeCharla from "@/components/BancoDeCharla";
 import { preparacionApi } from "@/services/preparacion";
-import LanzarClaseEnVivo from "@/components/teacher/LanzarClaseEnVivo";
 // 1. IMPORTAMOS EL NUEVO MODAL UNIVERSAL
 import { UniversalPreviewModal } from "@/components/UniversalPreviewModal";
 import {cn} from "@/lib/utils.ts";
@@ -372,8 +371,6 @@ export default function TeacherWeek() {
                     {totalPreguntas} preguntas generadas · {materiales.length} archivo(s)
                 </p>
             </motion.div>
-
-            <LanzarClaseEnVivo semanaId={semanaId} mongoId={materiales[0]?.mongoId} deshabilitado={esDemo} />
 
             {/* Zona Archivos Múltiples */}
             <motion.section

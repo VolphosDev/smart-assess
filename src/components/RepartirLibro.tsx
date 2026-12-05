@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { BookOpen, Loader2, Plus, Upload, X } from "lucide-react";
+import { BookOpen, Lightbulb, Loader2, Plus, Upload, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -182,6 +182,13 @@ export function RepartirLibro({ courseId, semanas }: { courseId: string; semanas
                             <p className="text-sm">
                                 <b>{analisis.nombre}</b> · {analisis.paginas} {analisis.esPdf ? "páginas" : "secciones"} · {analisis.capitulos.length} partes encontradas por {analisis.metodo}.
                             </p>
+                            <div className="flex gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-100">
+                                <Lightbulb className="w-4 h-4 mt-0.5 shrink-0" />
+                                <p>
+                                    <b>Recomendación:</b> divide el material por sesiones o capítulos, una parte por semana, en vez de poner todo el libro en una sola semana.
+                                    Con partes cortas, Aria lee el material completo y prepara un mapa, una clase y preguntas más precisas, y cada PDF pesa menos.
+                                </p>
+                            </div>
                             <div className="flex flex-wrap gap-2">
                                 <Button size="sm" variant="outline" onClick={() => todas("una")}>Una semana por parte</Button>
                                 <Button size="sm" variant="outline" onClick={() => todas("juntas")}>Todo en una semana</Button>

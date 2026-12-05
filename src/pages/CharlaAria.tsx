@@ -16,7 +16,7 @@ import { reproducirAcierto, reproducirError, reproducirLogro, reproducirMiau, re
 import { VarianteAriaContext } from "@/lib/ariaAccesorios";
 import { callarAria, guardarVozActivada, hablarComoAria, vozActivada } from "@/lib/vozAria";
 import { rondasApi } from "@/services/courses";
-import { charlaApi, estiloDe, type Charla, type EstiloCharla, type PreguntaCharla } from "@/services/charla";
+import { charlaApi, estiloDe, type Charla, type EstiloCharla, type PreguntaCharla, type TipoElegible } from "@/services/charla";
 import { gamificacionApi, type Poder } from "@/services/gamificacion";
 import { esIaNoDisponible } from "@/services/http/config";
 import type { Question } from "@/types/Evaluation";
@@ -59,10 +59,12 @@ export default function CharlaAria() {
     const mongoId = params.get("mongoId") ?? "";
     const desafio = params.get("desafio") === "1";
     const reto = params.get("reto") === "1";
+    // Charla de un solo tipo elegida en la semana; sale del banco revisado.
+    const tipo = (params.get("tipo") as TipoElegible | null) || null;
     const qc = useQueryClient();
     const reducir = useReducedMotion();
     const user = JSON.parse(localStorage.getItem("user") || "{}");
-    const clave = `semantika.charla.${user.id}.${semanaId}.${desafio ? "desafio" : "normal"}`;
+    const clave = `semantika.charla.${user.id}.${semanaId}.${desafio ? "desafio" : tipo ?? "normal"}`;
 
     const [charla, setCharla] = useState<Charla | null>(null);
     const [indice, setIndice] = useState(0);
@@ -139,7 +141,7 @@ export default function CharlaAria() {
             setFase("error");
             return;
         }
-        charlaApi.iniciar(mongoId, desafio)
+        charlaApi.iniciar(mongoId, desafio, tipo)
             .then((c) => {
                 if (enCarrera.current) { setPendiente(c); return; }
                 setCharla(c);
@@ -150,7 +152,7 @@ export default function CharlaAria() {
                 setAnimo("triste");
                 setFase("error");
             });
-    }, [clave, mongoId, desafio]);
+    }, [clave, mongoId, desafio, tipo]);
 
     useEffect(() => {
         if (charla && fase !== "fin") localStorage.setItem(clave, JSON.stringify({ charla, indice, marcas }));
