@@ -32,7 +32,8 @@ const desdeClave = (k: string): Destino => (k === "no" ? { tipo: "no" } : k.star
  * de Aria es una propuesta, no la última palabra. Si una parte pasa de 15 MB, el servidor la comprime
  * (une dibujos repetidos y achica imágenes); si aun así no cabe, avisa y no guarda nada.
  */
-export function RepartirLibro({ courseId, semanas }: { courseId: string; semanas: Semana[] }) {
+/** demo: en la guía con el curso de ejemplo el botón se ve, pero no abre nada. */
+export function RepartirLibro({ courseId, semanas, demo = false }: { courseId: string; semanas: Semana[]; demo?: boolean }) {
     const qc = useQueryClient();
     const archivo = useRef<HTMLInputElement>(null);
     const [abierto, setAbierto] = useState(false);
@@ -153,7 +154,13 @@ export function RepartirLibro({ courseId, semanas }: { courseId: string; semanas
 
     return (
         <>
-            <Button variant="outline" onClick={() => setAbierto(true)} className="inline-flex items-center gap-2 rounded-xl font-bold text-sm shrink-0">
+            {/* Con brillo: en el tema oscuro el botón con borde se perdía junto a «Agregar semana». */}
+            <Button
+                variant="outline"
+                data-guide="docente-subir-libro"
+                onClick={() => !demo && setAbierto(true)}
+                className="inline-flex items-center gap-2 rounded-xl font-bold text-sm shrink-0 border-primary/60 bg-primary/15 text-primary hover:bg-primary/25 hover:text-primary dark:text-violet-200 dark:bg-primary/25 dark:hover:bg-primary/35 shadow-[0_0_16px_hsl(var(--primary)/0.45)] hover:shadow-[0_0_22px_hsl(var(--primary)/0.6)] transition-shadow"
+            >
                 <BookOpen className="w-4 h-4" /> Subir libro por semanas
             </Button>
             <Dialog open={abierto} onOpenChange={(o) => { setAbierto(o); if (!o) { setAnalisis(null); setPartes([]); setResultado(null); } }}>
@@ -168,7 +175,7 @@ export function RepartirLibro({ courseId, semanas }: { courseId: string; semanas
                     {!analisis && !resultado && (
                         <div className="rounded-xl border-2 border-dashed border-border p-8 text-center space-y-3">
                             <Upload className="w-8 h-8 mx-auto text-muted-foreground" />
-                            <p className="text-sm text-muted-foreground">PDF, Word o texto, de hasta 200 MB. Se guardan solo las partes que elijas.</p>
+                            <p className="text-sm text-muted-foreground">PDF, Word o texto, de hasta 200 MB. Se guardan solo las partes que elijas; cada semana admite hasta 15 MB, y los PDF se comprimen solos.</p>
                             <input ref={archivo} type="file" accept=".pdf,.doc,.docx,.txt" className="hidden"
                                 onChange={(e) => { const f = e.target.files?.[0]; if (f) analizar(f); e.target.value = ""; }} />
                             <Button onClick={() => archivo.current?.click()} disabled={analizando}>
@@ -289,7 +296,7 @@ export function RepartirLibro({ courseId, semanas }: { courseId: string; semanas
                             <ul className="text-sm space-y-1 pl-5 list-disc">
                                 {resultado.map((p) => <li key={p.nombreArchivo}>{p.nombreArchivo} ({p.paginas} {p.paginas === 1 ? "página" : "páginas"})</li>)}
                             </ul>
-                            <p className="text-xs text-muted-foreground">Aria lee y prepara cada parte en segundo plano: mapa, banco, clase y hojas. Tarda unos minutos por semana.</p>
+                            <p className="text-xs text-muted-foreground">Aria lee y prepara cada parte en segundo plano: mapa, banco, clase y hojas. Puede tardar unos 10 minutos o un poco más por semana. Puedes cerrar esta ventana o salir de la página sin problema: Aria sigue trabajando y, en la lista de semanas, cada una muestra «Aria preparando…» hasta que termina.</p>
                         </div>
                     )}
                 </DialogContent>

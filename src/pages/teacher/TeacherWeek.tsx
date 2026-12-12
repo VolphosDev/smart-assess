@@ -11,6 +11,7 @@ import ProgresoIngestaBarra from "@/components/ProgresoIngestaBarra";
 import CuracionTemas from "@/components/CuracionTemas";
 import RevisionHojas from "@/components/repaso/RevisionHojas";
 import RevisionPreparacion from "@/components/repaso/RevisionPreparacion";
+import { Barra, ESTADO_DEMO } from "@/components/repaso/BarraPreparacion";
 import BancoPreguntas from "@/components/BancoPreguntas";
 import BancoDeCharla from "@/components/BancoDeCharla";
 import { preparacionApi } from "@/services/preparacion";
@@ -392,6 +393,12 @@ export default function TeacherWeek() {
                         <Upload className="w-4 h-4 mr-1" /> {uploadMutation.isPending || ingestaId ? "Procesando..." : "Añadir archivos"}
                     </Button>
                 </div>
+                {/* El tope real lo pone el servidor (Mongo guarda cada material en un documento de 16 MB). */}
+                <p className="text-xs text-muted-foreground -mt-2">
+                    PDF o Word de hasta <span className="font-semibold text-foreground">15 MB</span> por archivo; los PDF más pesados se
+                    intentan comprimir solos. Para un libro o un archivo más grande, de hasta{" "}
+                    <span className="font-semibold text-foreground">200 MB</span>, usa «Subir libro por semanas» en la lista de semanas del curso.
+                </p>
 
                 {ingestaId && (
                     <div className="mb-4">
@@ -544,6 +551,19 @@ export default function TeacherWeek() {
                 >
                     <RevisionPreparacion semanaId={semanaId} />
                 </motion.section>
+            )}
+
+            {/* En la guía la semana es de ejemplo y no hay servidor: la barra se muestra con un estado fijo. */}
+            {esDemo && (
+                <section className="bg-card border border-border rounded-xl p-6 shadow-soft space-y-4">
+                    <div>
+                        <h2 className="font-display font-bold text-xl">Lo que Aria preparó con tu material</h2>
+                        <p className="text-xs text-muted-foreground mt-0.5 max-w-2xl">
+                            Al subir un material, Aria lo lee completo, arma su mapa conceptual y, sobre él, un banco de preguntas por grado para la primera charla y una clase con preguntas intercaladas.
+                        </p>
+                    </div>
+                    <Barra estado={ESTADO_DEMO} />
+                </section>
             )}
 
             {/* Banco de preguntas: lo que la IA generó, auditable por el docente. */}

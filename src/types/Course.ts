@@ -17,6 +17,8 @@ export interface Week {
    */
   nombreTema?: string | null;
   totalPreguntas: number;
+  /** Preguntas que Aria preparó para las charlas (banco). Solo llega en la lista de semanas del curso. */
+  preguntasBanco?: number;
   materiales: Material[];
 }
 

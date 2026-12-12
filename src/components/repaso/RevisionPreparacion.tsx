@@ -8,6 +8,7 @@ import { preparacionApi, type Contradiccion, type Importancia, type MapaConceptu
 import { MapaVista } from "./MapaVista";
 import PizarraMapa, { type EdicionMapa } from "./PizarraMapa";
 import { ImagenProtegida } from "./ImagenProtegida";
+import BarraPreparacion from "./BarraPreparacion";
 
 const ESTADO_MAPA: Record<string, string> = { PUBLICADO: "Publicado", BORRADOR: "Por revisar", APROBADO: "Aprobado por ti", OCULTO: "Oculto" };
 
@@ -185,6 +186,7 @@ export default function RevisionPreparacion({ semanaId }: { semanaId: string }) 
                     {enBanco > 0 ? ` (${enBanco} preguntas listas)` : ""} para la primera charla y una clase con preguntas intercaladas.
                 </p>
             </div>
+            <BarraPreparacion semanaId={semanaId} />
             {mapas.length === 0 && <p className="text-sm text-muted-foreground">Aria todavía está leyendo el material. Tarda unos minutos.</p>}
             {mapas.map((m) => <Mapa key={m.id} m={m} />)}
 

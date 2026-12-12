@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { CheckCircle2, Loader2, XCircle } from "lucide-react";
 import { semanasApi, type ProgresoIngesta } from "@/services/courses";
+import { textoTiempoRestante } from "@/lib/tiempoRestante";
 
 /**
  * Barra de progreso de una ingesta en segundo plano.
@@ -24,7 +25,7 @@ interface Props {
 const INTERVALO_MS = 1500;
 
 /** Tras esto se deja de consultar: algo va mal y sondear para siempre no lo arregla. */
-const MAX_INTENTOS = 400; // ~10 minutos
+const MAX_INTENTOS = 1200; // ~30 minutos: un escaneado largo con OCR puede pasar de 10
 
 export default function ProgresoIngestaBarra({ ingestaId, onTerminado }: Props) {
     const [estado, setEstado] = useState<ProgresoIngesta | null>(null);
@@ -137,6 +138,9 @@ export default function ProgresoIngestaBarra({ ingestaId, onTerminado }: Props) 
 
             {!estado.terminado && (
                 <p className="text-xs text-muted-foreground">
+                    {textoTiempoRestante(estado.segundosRestantes) && (
+                        <span className="font-semibold text-foreground">{textoTiempoRestante(estado.segundosRestantes)} para guardarlo (aprox.). </span>
+                    )}
                     Puede seguir trabajando; el procesado continúa aunque cierre esta ventana.
                 </p>
             )}

@@ -48,12 +48,22 @@ export default function TeacherDashboard() {
     // Estados para los modales
     const [openModal, setOpenModal] = useState<"create" | "edit" | "delete" | null>(null);
     const [activeCourseId, setActiveCourseId] = useState<number | null>(null);
+
+    // Grados para el formulario: Aria escribe la clase y el banco para el grado del curso si no tiene alumnos.
+    const { data: catalogoGrados } = useQuery({
+        queryKey: ["grados-curso"],
+        queryFn: coursesApi.grados,
+        staleTime: Infinity,
+        enabled: openModal === "create" || openModal === "edit",
+    });
+    const gradosLista = catalogoGrados?.grados ?? [];
+
     const [menuOpenId, setMenuOpenId] = useState<number | null>(null); // Para el dropdown de opciones
 
 
 
-    const [form, setForm] = useState<{ name: string; description: string; weeks: number; emoji: string; color: string }>({
-        name: "", description: "", weeks: 4, emoji: "📘", color: "#4F46E5",
+    const [form, setForm] = useState<{ name: string; description: string; weeks: number; emoji: string; color: string; gradoId: string }>({
+        name: "", description: "", weeks: 4, emoji: "📘", color: "#4F46E5", gradoId: "",
     });
 
     /**
@@ -104,6 +114,10 @@ export default function TeacherDashboard() {
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        if (!form.gradoId) {
+            toast.error("Elige el grado del curso");
+            return;
+        }
 
         const payload = {
             nombre: form.name,
@@ -113,7 +127,7 @@ export default function TeacherDashboard() {
             semanas: form.weeks,
             // Solo necesarios para crear:
             profesorId: teacherId,
-            gradoId: 1,
+            gradoId: Number(form.gradoId),
             seccionId: 1,
         };
 
@@ -150,6 +164,7 @@ export default function TeacherDashboard() {
             weeks: course.weeks,
             emoji: course.emoji,
             color: course.color || "primary",
+            gradoId: course.gradoId != null ? String(course.gradoId) : "",
         });
         setBanner({ blob: null, url: null, quitar: false });
         setActiveCourseId(course.id);
@@ -187,7 +202,7 @@ export default function TeacherDashboard() {
                     <Button
                         data-guide="docente-crear-curso"
                         onClick={() => {
-                            setForm({ name: "", description: "", weeks: 4, emoji: "📘", color: "#4F46E5" });
+                            setForm({ name: "", description: "", weeks: 4, emoji: "📘", color: "#4F46E5", gradoId: "" });
                             setBanner({ blob: null, url: null, quitar: false });
                             setOpenModal("create");
                         }}
@@ -230,6 +245,7 @@ export default function TeacherDashboard() {
                                         <div className="flex items-center gap-4 text-xs text-muted-foreground font-semibold mb-4 text-left">
                                             <span className="inline-flex items-center gap-1"><BookOpen className="w-3.5 h-3.5" /> {c.weeks} semanas</span>
                                             <span className="inline-flex items-center gap-1"><Users className="w-3.5 h-3.5" /> {c.studentCount} alumnos</span>
+                                            {c.grado && <span className="inline-flex items-center gap-1"><GraduationCap className="w-3.5 h-3.5" /> {c.grado}</span>}
                                         </div>
                                         <div className="flex items-center gap-1 text-sm font-bold text-[var(--curso-tinta)] dark:text-[var(--curso-tinta-osc)]">
                                             Ver sesiones <ArrowRight className="w-4 h-4 group-hover/card:translate-x-0.5 transition" />
@@ -313,6 +329,36 @@ export default function TeacherDashboard() {
                                 <div className="space-y-1.5">
                                     <Label>Nombre del curso</Label>
                                     <Input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Ej. Química Orgánica" className="h-11 rounded-lg" />
+                                </div>
+                                <div className="space-y-1.5" data-guide="docente-curso-grado">
+                                    <Label htmlFor="grado-curso">Grado</Label>
+                                    <select
+                                        id="grado-curso"
+                                        required
+                                        value={form.gradoId}
+                                        onChange={(e) => setForm({ ...form, gradoId: e.target.value })}
+                                        className="h-11 w-full rounded-lg border border-input bg-background px-3 text-sm"
+                                    >
+                                        <option value="">Elige el grado</option>
+                                        {/* Un curso antiguo puede tener un grado que no está en la lista (duplicado en la base). */}
+                                        {form.gradoId && !gradosLista.some((g) => String(g.id) === form.gradoId) && (
+                                            <option value={form.gradoId}>{cursosVisibles.find((c: any) => String(c.id) === String(activeCourseId))?.grado ?? "Grado actual"}</option>
+                                        )}
+                                        <optgroup label="Primaria">
+                                            {gradosLista.filter((g) => g.etapa === "PRIMARIA").map((g) => <option key={g.id} value={g.id}>{g.nombre}</option>)}
+                                        </optgroup>
+                                        <optgroup label="Secundaria">
+                                            {gradosLista.filter((g) => g.etapa === "SECUNDARIA").map((g) => <option key={g.id} value={g.id}>{g.nombre}</option>)}
+                                        </optgroup>
+                                    </select>
+                                    <p className="text-xs text-muted-foreground">
+                                        Aria escribe la clase, el banco y las hojas para este grado. Si matriculas alumnos de otro grado, usa el de ellos.
+                                    </p>
+                                    {openModal === "edit" && (
+                                        <p className="text-xs text-amber-600 dark:text-amber-400">
+                                            Cambiar el grado no rehace lo que Aria ya preparó: vale para el material que subas desde ahora.
+                                        </p>
+                                    )}
                                 </div>
                                 <div className="grid sm:grid-cols-[1fr_120px] gap-3">
                                     <div className="space-y-1.5">

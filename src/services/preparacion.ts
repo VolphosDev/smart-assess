@@ -131,6 +131,10 @@ export const preparacionApi = {
     regenerarMapa: (id: number) => apiClient.post<{ mensaje: string }>(`/mapas/${id}/regenerar`, {}),
 
     clase: (semanaId: string) => apiClient.get<{ clase: ClaseAria | null; preparando: boolean }>(`/clases/semana/${semanaId}`),
+    /** En qué va la preparación en segundo plano de la semana (mapa, banco, clase y hojas). */
+    estadoPreparacion: (semanaId: string) => apiClient.get<EstadoPreparacion>(`/clases/semana/${semanaId}/preparacion`),
+    /** Ids de las semanas del curso que Aria está preparando (para la lista de semanas). */
+    semanasEnPreparacion: (cursoId: string) => apiClient.get<{ semanas: string[] }>(`/clases/curso/${cursoId}/preparacion`),
     revisionClases: (semanaId: string) =>
         apiClient.get<{ clases: ClaseAria[]; banco: Record<string, number> }>(`/clases/semana/${semanaId}/revision`),
     bancoDeCharla: (semanaId: string) => apiClient.get<{ preguntas: PreguntaDeCharla[] }>(`/clases/semana/${semanaId}/banco`),
@@ -144,3 +148,15 @@ export const preparacionApi = {
     revisarImagen: (id: number, estado: "APROBADA" | "RECHAZADA") => apiClient.put<{ estado: string }>(`/clases/imagen/${id}`, { estado }),
     otraImagen: (id: number) => apiClient.post<{ mensaje: string }>(`/clases/imagen/${id}/otra`, {}),
 };
+
+export type EtapaPreparacion = "guardar" | "mapa" | "banco" | "clase" | "hojas";
+
+export interface EstadoPreparacion {
+    /** true mientras alguna etapa de la semana está en curso o en la fila. */
+    activo: boolean;
+    etapas: { etapa: EtapaPreparacion; estado: "en_curso" | "en_cola" | "hecho" }[];
+    /** Trabajos de otras semanas que van antes en la fila. */
+    delante: number;
+    /** Estimado del servidor de lo que falta para terminar todas las fases. */
+    segundosRestantes?: number;
+}

@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
     ArrowLeft, ArrowRight, ChevronDown, FileText, Lock, PlayCircle, Sparkles, CheckCircle2,
 } from "lucide-react";
+import { useSemanasEnPreparacion } from "@/hooks/useSemanasEnPreparacion";
 import { cn } from "@/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { coursesApi } from "@/services";
@@ -46,6 +47,7 @@ export default function Course() {
         queryFn: () => coursesApi.weeks(courseId),
         enabled: !!courseId && !esDemo,
     });
+    const enPreparacion = useSemanasEnPreparacion(courseId, !esDemo);
     const weeks: any[] = esDemo ? [SEMANA_DEMO] : weeksServidor;
 
     /**
@@ -182,6 +184,12 @@ export default function Course() {
                                             {!habilitada && (
                                                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-muted text-muted-foreground text-[10px] font-bold uppercase tracking-wider">
                                                     <Lock className="w-3 h-3" /> Cerrada
+                                                </span>
+                                            )}
+                                            {/* Aviso suave: la charla ya funciona; lo que falta es la clase de Aria. */}
+                                            {habilitada && enPreparacion.has(id) && (
+                                                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-primary/15 text-primary text-[10px] font-bold tracking-wide">
+                                                    <Sparkles className="w-3 h-3 animate-pulse" /> Aria está preparando la clase de esta semana
                                                 </span>
                                             )}
                                         </div>

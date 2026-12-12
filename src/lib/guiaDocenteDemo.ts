@@ -83,6 +83,7 @@ export const CURSO_DOCENTE_DEMO = {
     weeks: 2,
     studentCount: 28,
     bannerVersion: null,
+    grado: "3.° de Secundaria",
 };
 
 export const SEMANAS_DOCENTE_DEMO = [

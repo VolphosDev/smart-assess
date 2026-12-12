@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { RepartirLibro } from "@/components/RepartirLibro";
+import { useSemanasEnPreparacion } from "@/hooks/useSemanasEnPreparacion";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { CURSO_DOCENTE_DEMO, SEMANAS_DOCENTE_DEMO, esCursoDocenteDemo } from "@/lib/guiaDocenteDemo";
 import { coursesApi, semanasApi } from "@/services";
@@ -54,6 +55,8 @@ interface TeacherWeekItemProps {
     onDragEnd: () => void;
     togglePending: boolean;
     eliminarPending: boolean;
+    /** Aria está guardando o preparando el material de esta semana. */
+    preparando?: boolean;
 }
 
 function TeacherWeekItem({
@@ -67,10 +70,13 @@ function TeacherWeekItem({
     onDragEnd,
     togglePending,
     eliminarPending,
+    preparando,
 }: TeacherWeekItemProps) {
     const isHabilitada = w.habilitada !== false;
     const tieneMaterial = w.materiales && w.materiales.length > 0;
-    const sinContenido = !tieneMaterial && (w.totalPreguntas ?? 0) === 0;
+    // Igual que la vista de la semana: las evaluaciones a pedido más el banco de la charla.
+    const preguntas = (w.totalPreguntas ?? 0) + (w.preguntasBanco ?? 0);
+    const sinContenido = !tieneMaterial && preguntas === 0;
 
     return (
         <Reorder.Item
@@ -125,6 +131,11 @@ function TeacherWeekItem({
                                     <EyeOff className="w-3 h-3" /> Inhabilitada
                                 </span>
                             )}
+                            {preparando && (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-primary/15 text-primary border border-primary/30">
+                                    <CargandoIcono className="w-3 h-3 animate-spin" /> Aria preparando…
+                                </span>
+                            )}
                         </div>
 
                         {/* Título de la semana */}
@@ -136,7 +147,7 @@ function TeacherWeekItem({
 
                         <div className="flex flex-wrap items-center gap-3 mt-1.5 text-xs text-muted-foreground font-medium">
                             <span className="inline-flex items-center gap-1">
-                                <BookOpen className="w-3.5 h-3.5" /> {w.totalPreguntas ?? 0} preguntas
+                                <BookOpen className="w-3.5 h-3.5" /> {preguntas} preguntas
                             </span>
 
                             {tieneMaterial ? (
@@ -258,6 +269,7 @@ export default function TeacherCourse() {
         queryFn: () => (esDemo ? Promise.resolve(SEMANAS_DOCENTE_DEMO) : coursesApi.weeks(courseId)),
         enabled: !!courseId,
     });
+    const enPreparacion = useSemanasEnPreparacion(courseId, !esDemo);
 
     // 3. Estado local para permitir arrastrar y reordenar
     const [orderedWeeks, setOrderedWeeks] = useState<any[]>([]);
@@ -473,7 +485,7 @@ export default function TeacherCourse() {
                     </div>
 
                     <div className="flex flex-wrap gap-2 shrink-0 self-start sm:self-auto">
-                    {!esDemo && <RepartirLibro courseId={courseId} semanas={orderedWeeks} />}
+                    <RepartirLibro courseId={courseId} semanas={orderedWeeks} demo={esDemo} />
                     <Button
                         data-guide="docente-agregar-semana"
                         onClick={() => {
@@ -504,6 +516,7 @@ export default function TeacherCourse() {
                             index={i}
                             courseColor={course.color}
                             courseId={courseId}
+                            preparando={enPreparacion.has(String(w.id))}
                             onEditTitle={(weekToEdit) => {
                                 setSemanaAEditar(weekToEdit);
                                 setEditandoTitulo(weekToEdit.nombreTema || "");

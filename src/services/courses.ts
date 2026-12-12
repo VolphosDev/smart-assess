@@ -16,6 +16,8 @@ export interface ProgresoIngesta {
     terminado: boolean;
     exitoso?: boolean;
     error?: string | null;
+    /** Estimado del servidor de lo que falta para terminar de guardarlo. */
+    segundosRestantes?: number;
 }
 
 export const evaluacionApi = {
@@ -99,6 +101,10 @@ export const coursesApi = {
     // Para el dashboard del Alumno
     forStudent: (studentId: string) =>
         apiClient.get<any[]>(`/cursos/estudiante/${studentId}`),
+
+    /** Grados de primaria y secundaria para el formulario del curso. */
+    grados: () =>
+        apiClient.get<{ grados: { id: number; nombre: string; etapa: "PRIMARIA" | "SECUNDARIA"; numero: number }[] }>(`/cursos/grados`),
 
     // Para crear cursos
     create: (data: any) =>
