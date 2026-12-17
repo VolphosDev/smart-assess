@@ -6,7 +6,7 @@ import { CURSO_DOCENTE_DEMO, INTENTOS_DOCENTE_DEMO, esSemanaDocenteDemo, semanaD
 import { semanasApi, intentosApi, coursesApi } from "@/services/courses.ts";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
-import React, { useCallback, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import ProgresoIngestaBarra from "@/components/ProgresoIngestaBarra";
 import CuracionTemas from "@/components/CuracionTemas";
 import RevisionHojas from "@/components/repaso/RevisionHojas";
@@ -163,6 +163,19 @@ export default function TeacherWeek() {
     // varios minutos y el navegador acababa cortándola con la ingesta a medias.
     const [ingestaId, setIngestaId] = useState<string | null>(null);
 
+    // Retoma la barra si la semana ya tiene una carga en curso (p. ej., tras repartir un libro).
+    const { data: activas } = useQuery({
+        queryKey: ["ingestas-semana", semanaId],
+        queryFn: () => semanasApi.ingestasActivas(semanaId!),
+        enabled: !!semanaId && !esDemo && !ingestaId,
+        staleTime: 0,
+        gcTime: 0,
+    });
+    useEffect(() => {
+        const primera = activas?.ingestas?.[0];
+        if (!ingestaId && primera) setIngestaId(primera);
+    }, [activas, ingestaId]);
+
     const uploadMutation = useMutation({
         mutationFn: (files: File[]) => semanasApi.uploadFilesAsync(semanaId, files),
         onSuccess: (r) => {
@@ -182,7 +195,11 @@ export default function TeacherWeek() {
         }
         // Se deja la barra visible unos segundos para que el docente vea el resultado en vez
         // de que desaparezca de golpe sin explicar qué pasó.
-        setTimeout(() => setIngestaId(null), 4000);
+        // Si quedan más partes en esta semana, se muestra la siguiente.
+        setTimeout(() => {
+            queryClient.removeQueries({ queryKey: ["ingestas-semana", semanaId] });
+            setIngestaId(null);
+        }, 4000);
     }, [queryClient, semanaId, courseId]);
 
     const deleteMutation = useMutation({
@@ -218,11 +235,12 @@ export default function TeacherWeek() {
                 return;
             }
 
-            // Validar que ningún archivo exceda los 25 MB
-            const MAX_SIZE = 25 * 1024 * 1024;
-            const hasTooLargeFile = files.some(f => f.size > MAX_SIZE);
-            if (hasTooLargeFile) {
-                toast.error("El peso de este archivo es mayor a 25 MB, por favor comprímelo o sube otro");
+            const MAX_SIZE = 200 * 1024 * 1024;
+            const total = files.reduce((suma, f) => suma + f.size, 0);
+            if (total > MAX_SIZE) {
+                toast.error(files.length === 1
+                    ? "El archivo pesa más de 200 MB. Comprímelo o divídelo antes de subirlo."
+                    : "Entre todos los archivos pasan de 200 MB. Súbelos en varias tandas.");
                 return;
             }
 
@@ -393,11 +411,11 @@ export default function TeacherWeek() {
                         <Upload className="w-4 h-4 mr-1" /> {uploadMutation.isPending || ingestaId ? "Procesando..." : "Añadir archivos"}
                     </Button>
                 </div>
-                {/* El tope real lo pone el servidor (Mongo guarda cada material en un documento de 16 MB). */}
                 <p className="text-xs text-muted-foreground -mt-2">
-                    PDF o Word de hasta <span className="font-semibold text-foreground">15 MB</span> por archivo; los PDF más pesados se
-                    intentan comprimir solos. Para un libro o un archivo más grande, de hasta{" "}
-                    <span className="font-semibold text-foreground">200 MB</span>, usa «Subir libro por semanas» en la lista de semanas del curso.
+                    PDF de hasta <span className="font-semibold text-foreground">200 MB</span>: si pasa de 15 MB, se comprime y, si
+                    aun así no cabe, se parte solo por páginas en varios materiales de esta semana. Word o texto, hasta{" "}
+                    <span className="font-semibold text-foreground">15 MB</span>. Para repartir un libro entre varias semanas, usa
+                    «Subir libro por semanas» en la lista de semanas del curso.
                 </p>
 
                 {ingestaId && (

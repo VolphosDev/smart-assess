@@ -29,8 +29,7 @@ const desdeClave = (k: string): Destino => (k === "no" ? { tipo: "no" } : k.star
  * PDF se corta y cada semana recibe solo su parte, que Aria prepara como cualquier material.
  *
  * En un PDF el docente puede corregir las páginas de cada parte y agregar partes propias: la detección
- * de Aria es una propuesta, no la última palabra. Si una parte pasa de 15 MB, el servidor la comprime
- * (une dibujos repetidos y achica imágenes); si aun así no cabe, avisa y no guarda nada.
+ * de Aria es una propuesta, no la última palabra. Si una parte pasa de 15 MB, el servidor la comprime o la parte.
  */
 /** demo: en la guía con el curso de ejemplo el botón se ve, pero no abre nada. */
 export function RepartirLibro({ courseId, semanas, demo = false }: { courseId: string; semanas: Semana[]; demo?: boolean }) {
@@ -128,6 +127,8 @@ export function RepartirLibro({ courseId, semanas, demo = false }: { courseId: s
             setAnalisis(null);
             setPartes([]);
             qc.invalidateQueries({ queryKey: ["semanas", courseId] });
+            // Para que la lista muestre «Aria preparando…» sin recargar.
+            qc.invalidateQueries({ queryKey: ["preparacion-curso", courseId] });
             toast.success(`Libro repartido en ${r.partes.length} semana(s). Aria está preparando cada parte.`);
         } catch (e) {
             toast.error(e instanceof Error ? e.message : "No se pudo repartir el libro");
@@ -175,7 +176,7 @@ export function RepartirLibro({ courseId, semanas, demo = false }: { courseId: s
                     {!analisis && !resultado && (
                         <div className="rounded-xl border-2 border-dashed border-border p-8 text-center space-y-3">
                             <Upload className="w-8 h-8 mx-auto text-muted-foreground" />
-                            <p className="text-sm text-muted-foreground">PDF, Word o texto, de hasta 200 MB. Se guardan solo las partes que elijas; cada semana admite hasta 15 MB, y los PDF se comprimen solos.</p>
+                            <p className="text-sm text-muted-foreground">PDF, Word o texto, de hasta 200 MB. Se guardan solo las partes que elijas; si la parte de una semana pasa de 15 MB, se comprime y, si hace falta, se parte sola en varios materiales.</p>
                             <input ref={archivo} type="file" accept=".pdf,.doc,.docx,.txt" className="hidden"
                                 onChange={(e) => { const f = e.target.files?.[0]; if (f) analizar(f); e.target.value = ""; }} />
                             <Button onClick={() => archivo.current?.click()} disabled={analizando}>
@@ -206,7 +207,7 @@ export function RepartirLibro({ courseId, semanas, demo = false }: { courseId: s
                             </div>
                             {analisis.esPdf && (
                                 <p className="text-xs text-muted-foreground">
-                                    Puedes corregir las páginas de cada parte. Si una semana pasa de 15 MB, Aria comprime el PDF (une los dibujos repetidos y achica las imágenes); si aun así no cabe, te avisa antes de guardar nada.
+                                    Puedes corregir las páginas de cada parte. Si una semana pasa de 15 MB, Aria comprime el PDF (une los dibujos repetidos y achica las imágenes); si aun así no cabe, la parte en varios materiales de esa misma semana.
                                 </p>
                             )}
                             <ul className="divide-y divide-border rounded-lg border border-border p-0">

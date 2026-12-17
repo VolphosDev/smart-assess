@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { NavLink, Outlet, Link, useNavigate } from "react-router-dom";
-import { Home, History, Sparkles, LogOut, Loader2, ShieldAlert, Check, Brain, HelpCircle } from "lucide-react";
+import { Home, History, Sparkles, LogOut, Loader2, ShieldAlert, Check, Brain, HelpCircle, Store } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { UserAvatar } from "@/lib/icon-mapper";
 import { authApi } from "@/services/auth";
@@ -21,6 +21,7 @@ const nav = [
   { to: "/app", icon: Home, label: "Inicio", end: true },
   { to: "/app/mapa-conocimiento", icon: Brain, label: "Mapa de Conocimiento" },
   { to: "/app/historial", icon: History, label: "Historial" },
+  { to: "/app/tienda", icon: Store, label: "Tienda" },
 ];
 
 const GUIA_NAV: Record<string, string> = {

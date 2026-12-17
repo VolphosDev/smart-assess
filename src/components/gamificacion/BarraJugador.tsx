@@ -44,14 +44,13 @@ export default function BarraJugador() {
                         </p>
                     </div>
                 </Link>
-                <Link
-                    to="/app/tienda"
-                    className="boton-juego flex items-center gap-1 h-9 px-2.5 bg-[var(--j-oro)] text-[var(--j-tinta)] text-base tabular-nums"
-                    title="Tus monedas: abrir la tienda"
+                <span
+                    className="pieza flex items-center gap-1 h-9 px-2.5 rounded-[14px] bg-[var(--j-oro)] text-[var(--j-tinta)] font-juego font-extrabold text-base tabular-nums"
+                    title="Tus monedas"
                 >
                     <span aria-hidden>🪙</span>{r.monedas}
-                    <span className="sr-only"> monedas, abrir la tienda</span>
-                </Link>
+                    <span className="sr-only"> monedas</span>
+                </span>
                 <span
                     className="pieza hidden sm:flex items-center gap-1 h-9 px-2.5 rounded-[14px] bg-[var(--j-fuego)] text-white font-juego font-extrabold text-base tabular-nums"
                     title={`${r.racha} días seguidos practicando`}

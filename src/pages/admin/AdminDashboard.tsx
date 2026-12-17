@@ -207,7 +207,23 @@ export default function AdminDashboard() {
             toast.success("Usuario eliminado");
             queryClient.invalidateQueries({ queryKey: ['admin-users'] });
         },
-        onError: (error: any) => {
+        onError: (error: any, id) => {
+            // Con notas o accesos no se borra: se ofrece bloquear la cuenta, que conserva el historial.
+            if (error?.codigo === "USUARIO_CON_ACTIVIDAD") {
+                const usuario = users.find((u: any) => String(u.id) === String(id));
+                const yaBloqueada = !!usuario?.cuentaBloqueada;
+                toast.warning("No se puede eliminar: este usuario tiene actividad", {
+                    description: yaBloqueada
+                        ? "Tiene notas, accesos o matrículas. Su cuenta ya está bloqueada: no puede entrar y su historial se conserva."
+                        : "Tiene notas, accesos o matrículas. Para no perder su historial, bloquea la cuenta: no podrá entrar y puedes desbloquearla después.",
+                    duration: 12000,
+                    action: yaBloqueada || !puedeCuentas ? undefined : {
+                        label: "Bloquear cuenta",
+                        onClick: () => toggleBlockMutation.mutate(id),
+                    },
+                });
+                return;
+            }
             let msg = "Error al eliminar el usuario";
             const rawError = error?.response?.data || error?.message;
 
@@ -1109,7 +1125,7 @@ function UserList({
                                 </button>}
                                 {onRemove && <button
                                     type="button"
-                                    onClick={() => onRemove(u.id)}
+                                    onClick={() => { if (window.confirm(`¿Eliminar la cuenta de ${u.name || u.nombre || u.email || "este usuario"}? No se puede deshacer.`)) onRemove(u.id); }}
                                     disabled={isDeleting}
                                     className="p-1.5 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 border border-transparent hover:border-border transition-colors disabled:opacity-50"
                                     title="Eliminar usuario"

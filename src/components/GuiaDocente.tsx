@@ -126,7 +126,7 @@ const PASOS: Paso[] = [
     texto: "Las preguntas de la semana se generan solo a partir de estos archivos, en PDF o Word. Con el botón del libro abre un archivo para leerlo; con el ojo decide si los alumnos lo ven." },
   { id: "subir", seccion: "semana", objetivo: '[data-guide="docente-subir"]', opcional: true,
     titulo: "Añadir archivos",
-    texto: "Puede seleccionar varios archivos a la vez. Los PDF pesados se comprimen solos; si aun así un archivo pasa de 15 MB, súbalo con «Subir libro por semanas», desde la lista de semanas. El sistema los procesa en segundo plano y muestra una barra de avance; mientras tanto puede seguir trabajando." },
+    texto: "Puede seleccionar varios archivos a la vez. Se admiten PDF de hasta 200 MB: si uno pasa de 15 MB, se comprime y, si aun así no cabe, se parte solo por páginas en varios materiales de la misma semana. Word o texto, hasta 15 MB. El sistema los procesa en segundo plano y muestra una barra de avance; mientras tanto puede seguir trabajando." },
   { id: "preparacion", seccion: "semana", objetivo: '[data-guide="docente-preparacion"]', opcional: true,
     titulo: "Lo que Aria está preparando",
     texto: "Después de subir un material, Aria trabaja en segundo plano por fases: guarda el material, arma el mapa conceptual, prepara el banco de preguntas, escribe la clase y hace las hojas de repaso. La barra muestra la fase en curso y, si hay otros materiales antes, cuántos faltan. Puede tardar unos 10 minutos o un poco más; puede cerrar o salir de la página sin problema y, en la lista de semanas, la semana aparece como «Aria preparando…» hasta que termina." },

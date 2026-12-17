@@ -196,6 +196,8 @@ export const semanasApi = {
 
     progresoIngesta: (ingestaId: string) =>
         apiClient.get<ProgresoIngesta>(`/semanas/ingesta/${ingestaId}`),
+    ingestasActivas: (semanaId: string | number) =>
+        apiClient.get<{ ingestas: string[] }>(`/semanas/${semanaId}/ingestas`),
     deleteMaterial: (materialId: string | number) =>
         apiClient.delete<void>(`/semanas/material/${materialId}`),
     toggleMaterialVisibility: (materialId: string | number) =>
