@@ -58,6 +58,11 @@ export default function Dashboard() {
         .sort((a, b) => b.intensidadCalor - a.intensidadCalor)
         .slice(0, 3);
 
+    // Un tema lleva a la semana donde se practicó; sin semana, al curso; sin curso, al mapa.
+    const destinoTema = (t: { cursoId?: number | string | null; semanaId?: string | null }) =>
+        t.cursoId && t.semanaId ? `/app/curso/${t.cursoId}/semana/${t.semanaId}`
+            : t.cursoId ? `/app/curso/${t.cursoId}` : "/app/mapa-conocimiento";
+
     const gradedAttempts = attempts.filter((i: any) => i.nota !== undefined && i.nota !== null);
     const averageGrade =
         gradedAttempts.length > 0
@@ -109,7 +114,7 @@ export default function Dashboard() {
                             <Link
                                 to={
                                     temasParaRepasar.length > 0 && temasParaRepasar[0].cursoId
-                                        ? `/app/curso/${temasParaRepasar[0].cursoId}`
+                                        ? destinoTema(temasParaRepasar[0])
                                         : `/app/curso/${cursoSugerido.id}`
                                 }
                             >
@@ -158,7 +163,7 @@ export default function Dashboard() {
                         {temasParaRepasar.map((tema, i) => (
                             <li key={`${tema.cursoId}-${tema.concepto}`}>
                                 <Link
-                                    to={tema.cursoId ? `/app/curso/${tema.cursoId}` : "/app/mapa-conocimiento"}
+                                    to={destinoTema(tema)}
                                     className="flex items-center gap-3 p-3.5 rounded-xl border border-border/70 bg-muted/20 hover:bg-muted/40 hover:border-border transition-colors group min-h-[56px]"
                                 >
                                     <span className="w-7 h-7 rounded-lg bg-background border border-border grid place-items-center text-xs font-black shrink-0">
